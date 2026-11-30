@@ -1,0 +1,548 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1a3a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lutins"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style></head><body><title>Les Lutins d'Emma</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Fredoka:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+/* Nuit de Noël en un seul décor : ciel bleu nuit, neige qui tombe, cartes en papier crème au centre. */
+:root{
+  --night:#0d1a3a; --night-2:#1b2f63; --paper:#fbf4e4; --ink:#22305f;
+  --red:#c8202f; --red-dark:#8f1420; --gold:#f2c14e; --green:#1f7a4a; --snow:#ffffff;
+  --display:"Mountains of Christmas", "Comic Sans MS", cursive;
+  --body:"Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--night-2),var(--night) 70%);background-color:var(--night);color:var(--snow);font-family:var(--body);font-size:18px;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding-block:14px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;min-height:100%;box-sizing:border-box}
+header{display:flex;flex-direction:column;align-items:center;gap:6px}
+h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;color:var(--gold);text-align:center;text-shadow:0 2px 0 var(--red-dark),0 0 18px rgba(242,193,78,.45);text-wrap:balance;user-select:none;-webkit-user-select:none}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.elf{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;font-size:.85rem;color:#c9d3f2}
+.elf svg{width:100%;max-width:92px;height:auto;transition:filter .6s,transform .6s}
+.elf.locked svg{filter:brightness(0) opacity(.35)}
+.elf.found svg{transform:scale(1.04)}
+.elf.found .nm{color:var(--gold)}
+.elf .nm{letter-spacing:.02em}
+.steps{display:flex;gap:8px;justify-content:center}
+.steps i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35)}
+.steps i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px var(--gold)}
+.card{background:var(--paper);color:var(--ink);border-radius:18px;padding:22px 20px;box-shadow:0 10px 30px rgba(0,0,0,.35);border:3px solid var(--red);outline:2px dashed rgba(200,32,47,.35);outline-offset:-10px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--display);font-size:2rem;line-height:1.05;margin:0;color:var(--red);text-wrap:balance}
+.card p{margin:0;line-height:1.45;font-size:1.08rem}
+.riddle{background:#fde8e3;border:2px solid var(--red);border-radius:14px;padding:14px 16px;font-weight:600;color:var(--red-dark);font-size:1.12rem;line-height:1.45;white-space:pre-line;text-align:center}
+.label{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--green);font-weight:600}
+.sign{font-family:var(--display);color:var(--red);font-size:1.5rem;text-align:right}
+.btn{appearance:none;border:0;border-radius:999px;padding:16px 22px;font:600 1.2rem var(--body);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:58px;box-sizing:border-box}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn-main{background:linear-gradient(180deg,#e2394a,var(--red));color:#fff;box-shadow:0 5px 0 var(--red-dark),0 8px 20px rgba(0,0,0,.35)}
+.btn-main:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-dark)}
+.btn-soft{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.3)}
+.btn-ink{background:var(--ink);color:#fff}
+.scan input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.cam{width:28px;height:28px}
+.toast{background:#fff6d6;color:#6b4a00;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;font-weight:500;line-height:1.4}
+.busy{display:flex;align-items:center;gap:12px;justify-content:center;color:#dfe6ff;font-weight:500}
+.spin{width:26px;height:26px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:var(--gold);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(6,12,30,.72);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;overflow-y:auto}
+.overlay .card{max-width:520px;width:100%;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.hero-elf{display:flex;justify-content:center}
+.hero-elf svg{width:150px;height:auto;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+.diploma{text-align:center;align-items:center}
+.diploma .who{font-family:var(--display);font-size:2.6rem;color:var(--red);line-height:1}
+.medal{width:96px;height:96px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 140px}
+.parent{background:#101b3d;border:2px dashed var(--gold);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#e8ecff}
+.parent h3{margin:0;color:var(--gold);font-size:1.1rem}
+.parent .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.parent .btn{font-size:1rem;min-height:46px;padding:10px}
+.game{position:fixed;inset:0;z-index:35;background:linear-gradient(180deg,#7fc8f0,#2f7fc0 60%,#1d5a9a);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ghud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px;z-index:2;color:#fff;font-weight:600;font-size:1.2rem;text-align:center}
+.gbar{height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#fff3c4);transition:width .25s}
+.ice{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);font-size:96px;margin-left:-48px;transition:transform .3s;line-height:1}
+.flake{position:absolute;top:105%;width:64px;height:64px;padding:0;border:2px solid rgba(255,255,255,.85);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,.15) 10%,rgba(190,230,255,.25) 55%,rgba(255,180,240,.35) 80%,rgba(255,255,255,.5));border-radius:50%;cursor:pointer;animation:rise linear forwards;box-shadow:inset -4px -6px 10px rgba(120,180,255,.35)}
+.flake.hit{animation:none;transform:scale(1.6);opacity:0;transition:transform .25s,opacity .25s}
+@keyframes rise{to{top:-15%}}
+.live{position:fixed;inset:0;z-index:38;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.live .frame{position:absolute;left:50%;top:42%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:5px solid var(--gold);border-radius:24px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.live .livetxt{position:relative;color:#fff;font-weight:600;font-size:1.2rem;text-shadow:0 2px 6px #000}
+.live .btn{position:relative;width:100%;max-width:420px}
+footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.hero-elf svg,.overlay .card,.spin{animation:none}}
+</style>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header>
+    <h1 id="title">Les Lutins d'Emma</h1>
+    <div class="team" id="team"></div>
+    <div class="steps" id="steps" aria-label="Codes trouvés"></div>
+  </header>
+  <main id="main"></main>
+  <footer>Poste magique des lutins · Rovaniemi → Dunkerque</footer>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+
+<script>
+/* ---------------------------------------------------------------- les lutins (dessins) */
+function elfSVG(o){
+  // o: {hair, lashes, baby, hat:'pointy'|'santa'}
+  const skin="#f5c9a6", cheek="#ef8c8c", red="#d7263d", white="#fffaf0";
+  const hat = o.hat==="santa"
+    ? `<path d="M30 52 Q50 14 78 30 Q92 40 88 58 Z" fill="${red}"/><circle cx="88" cy="60" r="8" fill="${white}"/>`
+    : `<path d="M28 54 Q46 -6 66 6 Q58 22 74 54 Z" fill="${red}"/><circle cx="64" cy="7" r="5" fill="${white}"/>`;
+  const lash = o.lashes ? `<path d="M35 70 l-5 -4 M38 67 l-3 -5 M65 70 l5 -4 M62 67 l3 -5" stroke="#222" stroke-width="2" stroke-linecap="round"/>` : "";
+  const smile = o.baby ? `<path d="M44 86 Q50 91 56 86" stroke="#a3343c" stroke-width="3" fill="none" stroke-linecap="round"/>`
+                       : `<path d="M41 84 Q50 93 59 84" stroke="#a3343c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 120" role="img" aria-hidden="true">
+    <path d="M22 104 Q50 88 78 104 L82 120 L18 120 Z" fill="${red}"/>
+    <path d="M30 100 l8 8 l6 -8 l6 8 l6 -8 l6 8 l8 -8 Q50 92 30 100 Z" fill="${white}"/>
+    <path d="M18 66 L4 52 L20 60 Z" fill="${skin}"/><path d="M82 66 L96 52 L80 60 Z" fill="${skin}"/>
+    <ellipse cx="50" cy="74" rx="31" ry="29" fill="${skin}"/>
+    <path d="M21 66 Q24 46 50 45 Q76 46 79 66 Q66 56 50 58 Q34 56 21 66 Z" fill="${o.hair}"/>
+    ${hat}
+    <rect x="25" y="49" width="50" height="10" rx="5" fill="${white}"/>
+    <ellipse cx="39" cy="73" rx="6.5" ry="8" fill="#fff"/><ellipse cx="61" cy="73" rx="6.5" ry="8" fill="#fff"/>
+    <circle cx="39" cy="74" r="5" fill="#2a64c8"/><circle cx="61" cy="74" r="5" fill="#2a64c8"/>
+    <circle cx="39" cy="75" r="2.4" fill="#111"/><circle cx="61" cy="75" r="2.4" fill="#111"/>
+    <circle cx="37.5" cy="72" r="1.4" fill="#fff"/><circle cx="59.5" cy="72" r="1.4" fill="#fff"/>
+    ${lash}
+    <circle cx="31" cy="84" r="5" fill="${cheek}" opacity=".7"/><circle cx="69" cy="84" r="5" fill="${cheek}" opacity=".7"/>
+    <circle cx="50" cy="80" r="3" fill="#eaa98a"/>
+    ${smile}
+  </svg>`;
+}
+const ELVES = {
+  paillette:{name:"Paillette", svg:elfSVG({hair:"#8a3a1a", lashes:true, hat:"pointy"}), voice:"airy", pitch:1.35, rate:1.05},
+  lumyne:{name:"Lumyne", svg:elfSVG({hair:"#3b2214", baby:true, hat:"santa"}), voice:"glassy", pitch:2.0, rate:1.12},
+  rikiki:{name:"Rikiki", svg:elfSVG({hair:"#3a2030", hat:"pointy"}), voice:"rounded", pitch:0.7, rate:0.95},
+};
+// Le lutin qu'Emma cherche est celui qui lui parle : Paillette (codes 1 à 4), Lumyne (5 à 7), Rikiki (8 à 10).
+function speakerFor(s){ return s < 4 ? "paillette" : s < 7 ? "lumyne" : "rikiki"; }
+const TEAM_ORDER = ["paillette","lumyne","rikiki"];
+
+/* ---------------------------------------------------------------- le parcours */
+const INTRO = {
+  title:"Coucou Emma !",
+  text:"C'est moi, Paillette ! Avec Rikiki et Lumyne, on est arrivés cette nuit... et on s'est cachés, chacun dans un coin de la maison !\n\nTon téléphone est devenu magique : il sait lire les codes secrets des lutins. Chaque code te donne un indice pour trouver le suivant. Et c'est moi qui commence : trouve-moi si tu peux !\n\nPour démarrer, scanne le code qui est sur notre lettre.",
+};
+// RIDDLES[i] = ce qu'il faut faire pour trouver le code i+1
+const RIDDLES = [
+  "Le premier code est sur notre lettre !\nAppuie sur « Scanner un code »\net prends-le en photo.",
+  "Tout au fond de l'appartement,\nil y a la chambre d'un garçon\ndont le prénom n'a que 3 lettres.\nLe code s'y cache... cherche bien !",
+  "Je suis grand, et dedans il fait tout froid.\nJe garde le lait, le beurre et les yaourts au frais.\nRegarde bien sur moi !",
+  "Nous marchons toujours par deux,\nà l'école, au parc, et même sous la pluie.\nLe soir, nous nous reposons dans l'entrée.",
+  "Retourne tout au fond de l'appartement !\nCette fois, cherche dans la chambre\nd'un garçon dont le prénom commence par E.",
+  "Matin et soir, je fais briller ton sourire.\nJe dors dans un verre et j'adore le dentifrice.\nQui suis-je ?",
+  "On me secoue, et ça fait cric-crac dans le bol.\nAvec du lait, je suis ton petit-déjeuner préféré.",
+  "J'ai deux manches et souvent une capuche.\nQuand il fait froid, je te tiens bien au chaud.\nRegarde dans mes poches !",
+  "Je suis pleine d'eau chaude et de mousse,\net les petits canards adorent nager chez moi.\nQui suis-je ?",
+  "Nous dormons avec toi chaque nuit.\nNous avons des oreilles, des pattes ou des moustaches,\net nous adorons les câlins.",
+];
+// FOUND[n] = ce qui s'affiche quand on scanne le bon code n (1 à 10)
+const FOUND = {
+  1:{title:"Ça marche !", text:"Ton téléphone est bien magique !\nCette nuit, en arrivant, on a fait le tour de l'appartement sur la pointe des pieds. On est même allés dire bonsoir à Léo..."},
+  2:{title:"Bien trouvé !", text:"Léo dormait à poings fermés. Rikiki voulait lui faire une blague, mais je l'en ai empêché !\nEnsuite, Rikiki avait faim. Il a foncé à la cuisine et il a ouvert la grande armoire toute froide..."},
+  3:{title:"Brrr !", text:"Rikiki cherchait du chocolat... mais il n'y en avait pas !\nMoi, pendant ce temps, je suis allée dans l'entrée essayer quelque chose que j'adore..."},
+  4:{elf:"paillette", title:"Tu m'as trouvée !", text:"J'essayais tes chaussures. Un peu grandes pour moi, mais tellement jolies !\nMaintenant, c'est Lumyne qui va te donner les indices. Elle est toute petite... et elle se cache drôlement bien !"},
+  5:{title:"Hi hi !", text:"Coucou, c'est Lumyne ! Je suis passée dans la chambre d'Estheban : il dormait comme une marmotte.\nAprès ce long voyage, j'avais besoin d'un bon bain... Mais d'abord, on se brosse les dents !"},
+  6:{game:true, title:"Plus une seule bulle !", text:"Merci ! J'avais versé tout le flacon de bain moussant... oups !\nAprès mon bain, j'avais une faim de loup. Alors j'ai filé à la cuisine chercher mon petit-déjeuner préféré."},
+  7:{elf:"lumyne", title:"Tu m'as trouvée !", text:"Coucou ! J'ai goûté tes céréales... toutes petites bouchées, promis !\nMaintenant, c'est Rikiki qui va te parler. Attention : il dit qu'il est le roi des cachettes."},
+  8:{title:"Pas mal...", text:"Bon, tu as trouvé ce code. Mais moi, tu ne me trouveras jamais !\nJe me suis caché dans ton manteau... mais ça grattait. Alors je suis allé dans la baignoire : il restait plein de mousse de Lumyne !"},
+  9:{title:"Dernier code !", text:"J'ai fait des bulles jusqu'au plafond, ha ha !\nPuis je suis allé me cacher avec tes amis les plus doux. Là, c'est sûr, tu ne me trouveras jamais... enfin, peut-être."},
+  10:{elf:"rikiki", title:"Bon, d'accord...", text:"... tu m'as trouvé ! Tu es vraiment la meilleure détective du monde.\nJ'étais caché tout près de toi depuis le début, avec tes doudous. Le roi des cachettes, c'est toi !"},
+};
+const TOTAL = 10;
+
+/* ---------------------------------------------------------------- état (gardé sur ce téléphone) */
+const KEY = "lutins-emma-progress";
+let step = 0;         // nombre de codes trouvés (0 à 6)
+let started = false;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { step = s.step|0; started = !!s.started; } } catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({step, started})); } catch (e) {} }
+
+/* ---------------------------------------------------------------- voix des lutins
+   1) synthèse vocale du téléphone (hauteur réglable : Lumyne aiguë, Rikiki grave)
+   2) sinon voix Claude si disponible ; sinon le bouton n'apparaît pas. */
+const synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+let frVoice = null;
+function pickVoice(){
+  if (!synth) return;
+  const vs = synth.getVoices() || [];
+  frVoice = vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
+}
+if (synth) { pickVoice(); try { synth.onvoiceschanged = pickVoice; } catch (e) {} }
+let tts = null;
+(async () => { await null; try { tts = window.claude && claude.use ? await claude.use("tts") : null; } catch (e) { tts = null; } render(); })();
+const canSpeak = () => !!(synth || tts);
+function speak(text, who){
+  const e = ELVES[who] || ELVES.paillette;
+  const t = text.replace(/\n/g, " ").replace(/\.\.\./g, "…");
+  if (synth) {
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "fr-FR"; if (frVoice) u.voice = frVoice;
+      u.pitch = e.pitch; u.rate = e.rate;
+      synth.speak(u);
+      return;
+    } catch (err) {}
+  }
+  if (tts) tts.speak(t, {voice: e.voice, language: "fr"}).catch(() => {});
+}
+function hush(){ try { synth && synth.cancel(); } catch (e) {} try { tts && tts.stop && tts.stop(); } catch (e) {} }
+
+/* ---------------------------------------------------------------- sons */
+let actx = null;
+function chime(kind){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = kind === "win" ? [523, 659, 784, 1047, 1319] : kind === "elf" ? [659, 784, 988, 1319] : [392, 330];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      const t = actx.currentTime + i * 0.12;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.55);
+    });
+  } catch (e) {}
+}
+
+/* ---------------------------------------------------------------- rendu */
+const $ = (id) => document.getElementById(id);
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function paras(t){ return t.split("\n").filter(Boolean).map(p => `<p>${esc(p)}</p>`).join(""); }
+function foundElves(){ const f = new Set(); for (let n = 1; n <= step; n++) if (FOUND[n].elf) f.add(FOUND[n].elf); return f; }
+
+function renderHeader(){
+  const f = foundElves();
+  $("team").innerHTML = TEAM_ORDER.map(k => `<div class="elf ${f.has(k) ? "found" : "locked"}">${ELVES[k].svg}<span class="nm">${f.has(k) ? ELVES[k].name : "???"}</span></div>`).join("");
+  $("steps").innerHTML = Array.from({length: TOTAL}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("");
+}
+
+const CAM = `<svg class="cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>`;
+
+let note = "";      // message d'erreur gentil
+let busy = false;
+let parentOpen = false;
+
+function render(){
+  renderHeader();
+  const m = $("main");
+  let html = "";
+  if (!started) {
+    html = `<section class="card">
+      <span class="label">Message des lutins</span>
+      <h2>${INTRO.title}</h2>${paras(INTRO.text)}
+      <div class="sign">Rikiki, Paillette et Lumyne</div>
+      <button class="btn btn-main" id="go">Je suis prête !</button>
+      ${canSpeak() ? `<button class="btn btn-ink" id="say">🔊 Écouter Paillette</button>` : ""}
+    </section>`;
+  } else if (step >= TOTAL) {
+    html = diplomaHTML();
+  } else {
+    html = `<section class="card">
+      <span class="label">${step === 0 ? "C'est parti !" : step === TOTAL - 1 ? "Dernière devinette" : "Devinette n°" + step}</span>
+      <h2>${step === 0 ? "Scanne le code de la lettre" : "Où se cache le code n°" + (step + 1) + " ?"}</h2>
+      <div class="riddle">${esc(RIDDLES[step])}</div>
+      <div class="sign">${ELVES[speakerFor(step)].name}</div>
+      ${canSpeak() ? `<button class="btn btn-ink" id="say">🔊 Écouter ${ELVES[speakerFor(step)].name}</button>` : ""}
+    </section>
+    ${note ? `<div class="toast" role="status">${esc(note)}</div>` : ""}
+    ${busy ? `<div class="busy"><div class="spin"></div>Les lutins regardent ta photo...</div>`
+           : liveOK
+             ? `<button class="btn btn-main" id="live">${CAM}Scanner un code</button>
+                <label class="btn btn-soft scan">Ou prendre une photo<input id="file" type="file" accept="image/*" capture="environment"></label>`
+             : `<label class="btn btn-main scan">${CAM}Scanner un code<input id="file" type="file" accept="image/*" capture="environment"></label>`}`;
+  }
+  if (parentOpen) html += parentHTML();
+  m.innerHTML = html;
+  bind();
+}
+
+function diplomaHTML(){
+  return `<section class="card diploma">
+    <span class="label">Diplôme officiel de la Poste des lutins</span>
+    <h2>Tu nous as tous retrouvés !</h2>
+    <svg class="medal" viewBox="0 0 100 100" aria-hidden="true">
+      ${Array.from({length:16},(_,k)=>{const a=k*Math.PI/8;return `<polygon points="${50+36*Math.cos(a-.2)},${50+36*Math.sin(a-.2)} ${50+48*Math.cos(a)},${50+48*Math.sin(a)} ${50+36*Math.cos(a+.2)},${50+36*Math.sin(a+.2)}" fill="#e6af28"/>`}).join("")}
+      <circle cx="50" cy="50" r="36" fill="#f5c84a" stroke="#b47814" stroke-width="3"/>
+      <polygon points="50,28 56,44 73,44 59,54 64,71 50,61 36,71 41,54 27,44 44,44" fill="#c0780a"/>
+    </svg>
+    <p>Ce diplôme de</p>
+    <h2>Super Détective des Lutins</h2>
+    <p>est décerné à</p>
+    <div class="who">Emma</div>
+    <p>le 1er décembre 2026, pour avoir retrouvé Paillette, la toute petite Lumyne et Rikiki, le soi-disant roi des cachettes.</p>
+    <p>Maintenant, on reste avec toi jusqu'à Noël... et on a encore plein de bêtises en réserve !</p>
+    <div class="sign">Rikiki, Paillette et Lumyne</div>
+  </section>`;
+}
+
+function parentHTML(){
+  return `<section class="parent" aria-label="Espace parents">
+    <h3>Espace parents</h3>
+    <p>Codes trouvés : ${step} sur ${TOTAL}. Pour tester sans QR code, touche un numéro (il compte comme scanné).</p>
+    <div class="grid">${Array.from({length:TOTAL},(_,i)=>`<button class="btn btn-soft" data-sim="${i+1}">Code ${i+1}</button>`).join("")}</div>
+    <div class="row"><button class="btn btn-main" id="reset">Remettre à zéro</button><button class="btn btn-soft" id="closeP">Fermer</button></div>
+  </section>`;
+}
+
+function bind(){
+  const go = $("go"); if (go) go.onclick = () => { started = true; save(); chime("elf"); render(); speak(RIDDLES[0], "paillette"); };
+  const say = $("say"); if (say) say.onclick = () => speak(!started ? INTRO.title + " " + INTRO.text : RIDDLES[step], speakerFor(step));
+  const lv = $("live"); if (lv) lv.onclick = startLive;
+  const f = $("file"); if (f) f.onchange = (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) handlePhoto(file); };
+  document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => handleCode(+b.dataset.sim));
+  const r = $("reset"); if (r) r.onclick = () => { step = 0; started = false; note = ""; save(); render(); };
+  const c = $("closeP"); if (c) c.onclick = () => { parentOpen = false; render(); };
+}
+
+/* ---------------------------------------------------------------- scan en direct avec la caméra (si le navigateur l'autorise) */
+let liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+async function startLive(){
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false});
+  } catch (e) {
+    liveOK = false;
+    note = "La caméra ne s'ouvre pas en direct ici. Appuie sur « Scanner un code » pour prendre le code en photo.";
+    render(); return;
+  }
+  const box = document.createElement("div");
+  box.className = "live";
+  box.innerHTML = `<video playsinline muted autoplay></video><div class="frame" aria-hidden="true"></div>
+    <div class="livetxt">Vise le code des lutins...</div><button class="btn btn-main" id="lclose">Annuler</button>`;
+  document.body.appendChild(box);
+  const v = box.querySelector("video");
+  v.srcObject = stream;
+  try { await v.play(); } catch (e) {}
+  const cv = document.createElement("canvas");
+  const ctx = cv.getContext("2d", {willReadFrequently: true});
+  let on = true, last = 0;
+  const stop = () => { on = false; stream.getTracks().forEach(t => t.stop()); box.remove(); };
+  box.querySelector("#lclose").onclick = stop;
+  let det = null;
+  if ("BarcodeDetector" in window) { try { det = new BarcodeDetector({formats: ["qr_code"]}); } catch (e) { det = null; } }
+  async function loop(t){
+    if (!on) return;
+    if (t - last > 180 && v.readyState >= 2 && v.videoWidth) {
+      last = t;
+      let txt = null;
+      try {
+        if (det) { const r = await det.detect(v); if (r && r[0]) txt = r[0].rawValue; }
+        if (!txt && typeof jsQR === "function") {
+          const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+          cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+          ctx.drawImage(v, 0, 0, cv.width, cv.height);
+          const d = ctx.getImageData(0, 0, cv.width, cv.height);
+          const r = jsQR(d.data, d.width, d.height, {inversionAttempts: "dontInvert"});
+          if (r) txt = r.data;
+        }
+      } catch (e) {}
+      const m = txt && /LUTINS-EMMA-(\d{2})/.exec(txt);
+      if (m) { stop(); handleCode(parseInt(m[1], 10)); return; }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------------------------------------------------------------- lecture du QR code sur la photo */
+async function loadImage(file){
+  const url = URL.createObjectURL(file);
+  try { const img = new Image(); img.src = url; await img.decode(); return img; }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
+}
+async function readQR(file){
+  const img = await loadImage(file);
+  if ("BarcodeDetector" in window) {
+    try {
+      const det = new BarcodeDetector({formats: ["qr_code"]});
+      const res = await det.detect(img);
+      if (res && res[0]) return res[0].rawValue;
+    } catch (e) {}
+  }
+  if (typeof jsQR !== "function") return null;
+  const cv = document.createElement("canvas");
+  const ctx = cv.getContext("2d", {willReadFrequently: true});
+  for (const max of [1000, 1600, 700, 450]) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const d = ctx.getImageData(0, 0, cv.width, cv.height);
+    const r = jsQR(d.data, d.width, d.height, {inversionAttempts: "attemptBoth"});
+    if (r && r.data) return r.data;
+  }
+  return null;
+}
+async function handlePhoto(file){
+  busy = true; note = ""; render();
+  let txt = null;
+  try { txt = await readQR(file); } catch (e) { txt = null; }
+  busy = false;
+  const m = txt && /LUTINS-EMMA-(\d{2})/.exec(txt);
+  if (!m) { note = "Les lutins n'arrivent pas à lire ce code. Approche-toi un peu, mets le code bien au milieu de la photo, et réessaie !"; chime("no"); render(); return; }
+  handleCode(parseInt(m[1], 10));
+}
+function handleCode(n){
+  if (n === step + 1) {
+    step = n; started = true; note = ""; save();
+    render();
+    if (FOUND[n].game) startGame(() => celebrate(n)); else celebrate(n);
+  } else if (n <= step) {
+    note = "Tu as déjà trouvé le code n°" + n + " ! Relis bien la devinette pour trouver le n°" + (step + 1) + ".";
+    chime("no"); render();
+  } else {
+    note = "Oh ! Tu as trouvé le code n°" + n + "... mais c'est pour plus tard ! Les lutins ont caché les codes dans l'ordre. Cherche d'abord le n°" + (step + 1) + ".";
+    chime("no"); render();
+  }
+}
+
+/* ---------------------------------------------------------------- fête ! */
+function celebrate(n){
+  const F = FOUND[n];
+  const elf = F.elf ? ELVES[F.elf] : null;
+  const who = F.elf || speakerFor(n);
+  chime(n === TOTAL ? "win" : elf ? "elf" : "ok");
+  burst(elf ? 160 : 90);
+  const last = n === TOTAL;
+  $("overlay").innerHTML = `<section class="card" role="dialog" aria-modal="true" aria-labelledby="ovt">
+    ${elf ? `<div class="hero-elf">${elf.svg}</div>` : ""}
+    <span class="label">Code n°${n} trouvé</span>
+    <h2 id="ovt">${esc(F.title)}</h2>${paras(F.text)}
+    <div class="sign">${ELVES[who].name}</div>
+    <div class="row">
+      ${canSpeak() ? `<button class="btn btn-ink" id="ovsay">🔊 Écouter</button>` : ""}
+      <button class="btn btn-main" id="ovnext">${last ? "Voir mon diplôme !" : "La suite !"}</button>
+    </div>
+  </section>`;
+  $("overlay").hidden = false;
+  const s = $("ovsay"); if (s) s.onclick = () => speak(F.title + " " + F.text, who);
+  $("ovnext").onclick = () => {
+    $("overlay").hidden = true; hush();
+    if (last) { burst(260); chime("win"); }
+    render(); window.scrollTo({top: 0, behavior: "smooth"});
+    if (!last) speak(RIDDLES[step], speakerFor(step));
+  };
+  $("ovnext").focus();
+}
+
+/* ---------------------------------------------------------------- mini-jeu : attrape les flocons pour faire fondre l'indice gelé */
+const GOAL = 12;
+function startGame(done){
+  chime("no");
+  const ov = $("overlay");
+  ov.innerHTML = `<section class="card" role="dialog" aria-modal="true" aria-labelledby="gt">
+    <span class="label">Code n°6 trouvé... mais oh non !</span>
+    <h2 id="gt">L'indice est sous les bulles !</h2>
+    <p>Oups... J'ai versé beaucoup trop de bain moussant, et l'indice suivant a disparu sous la mousse !</p>
+    <p>Pour le retrouver, éclate <b>${GOAL} bulles</b> en les touchant du doigt.</p>
+    <div class="sign">Lumyne</div>
+    <button class="btn btn-main" id="gstart">J'y vais !</button>
+  </section>`;
+  ov.hidden = false;
+  speak("Oups ! J'ai versé beaucoup trop de bain moussant, et l'indice est caché sous les bulles ! Éclate " + GOAL + " bulles pour le retrouver !", "lumyne");
+  $("gstart").onclick = () => play(done);
+  $("gstart").focus();
+}
+function play(done){
+  const ov = $("overlay");
+  ov.hidden = true;
+  const g = document.createElement("div");
+  g.className = "game";
+  g.innerHTML = `<div class="ghud"><div class="gtxt">Bulles éclatées : <b id="gcount">0</b> / ${GOAL}</div><div class="gbar"><i id="gfill"></i></div></div><div class="ice" id="ice" aria-hidden="true">🛁</div>`;
+  document.body.appendChild(g);
+  let caught = 0, alive = true, spawnT = null;
+  function spawn(){
+    if (!alive) return;
+    const f = document.createElement("button");
+    f.className = "flake"; f.setAttribute("aria-label", "Bulle");
+    const sz = 54 + Math.round(Math.random() * 30);
+    f.style.width = f.style.height = sz + "px";
+    const dur = Math.max(2.8, 5.2 - caught * 0.15);
+    f.style.left = (8 + Math.random() * 78) + "%";
+    f.style.animationDuration = dur + "s";
+    f.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (f.dataset.hit) return; f.dataset.hit = "1";
+      caught++;
+      f.classList.add("hit");
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), gn = actx.createGain(); o.type = "sine"; o.frequency.value = 700 + caught * 60;
+        const t = actx.currentTime; gn.gain.setValueAtTime(0.2, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + 0.3);
+      } catch (err) {}
+      $("gcount").textContent = caught;
+      $("gfill").style.width = (caught / GOAL * 100) + "%";
+      setTimeout(() => f.remove(), 350);
+      if (caught >= GOAL) finish();
+    });
+    f.addEventListener("animationend", () => f.remove());
+    g.appendChild(f);
+    spawnT = setTimeout(spawn, 520);
+  }
+  function finish(){
+    alive = false; clearTimeout(spawnT);
+    $("ice").textContent = "✨";
+    setTimeout(() => { g.remove(); done(); }, 700);
+  }
+  spawn();
+}
+
+/* ---------------------------------------------------------------- neige */
+const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function snow(){
+  const c = $("snow"), x = c.getContext("2d");
+  let flakes = [];
+  function size(){ c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; flakes = Array.from({length: 70}, () => ({x: Math.random() * c.width, y: Math.random() * c.height, r: (Math.random() * 2.4 + 0.8) * devicePixelRatio, v: Math.random() * 0.6 + 0.3, w: Math.random() * 6.28})); }
+  size(); addEventListener("resize", size);
+  function tick(){
+    x.clearRect(0, 0, c.width, c.height); x.fillStyle = "rgba(255,255,255,.85)";
+    for (const f of flakes) {
+      if (!reduce) { f.y += f.v * devicePixelRatio; f.w += 0.01; f.x += Math.sin(f.w) * 0.4; if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; } }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+    }
+    if (!reduce) requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------------------------------------------------------------- confettis */
+let parts = [], running = false;
+function burst(count){
+  if (reduce) return;
+  const c = $("confetti"); c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
+  const cols = ["#c8202f", "#f2c14e", "#1f7a4a", "#ffffff", "#5fa8ff"];
+  for (let i = 0; i < count; i++) parts.push({x: c.width / 2, y: c.height * 0.35, vx: (Math.random() - 0.5) * 18 * devicePixelRatio, vy: (Math.random() * -14 - 4) * devicePixelRatio, s: (Math.random() * 6 + 4) * devicePixelRatio, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, c: cols[i % cols.length], life: 0});
+  if (!running) { running = true; requestAnimationFrame(step_); }
+  function step_(){
+    const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
+    parts = parts.filter(p => p.life < 220 && p.y < c.height + 40);
+    for (const p of parts) { p.life++; p.vy += 0.35 * devicePixelRatio; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    if (parts.length) requestAnimationFrame(step_); else { running = false; x.clearRect(0, 0, c.width, c.height); }
+  }
+}
+
+/* ---------------------------------------------------------------- espace parents : toucher 5 fois le titre */
+let taps = 0, tapT = 0;
+$("title").addEventListener("click", () => {
+  const now = Date.now(); taps = now - tapT < 800 ? taps + 1 : 1; tapT = now;
+  if (taps >= 5) { taps = 0; parentOpen = !parentOpen; render(); }
+});
+
+render();
+</script>
+</body></html>
