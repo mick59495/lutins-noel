@@ -80,6 +80,21 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 .live .livetxt{position:relative;color:#fff;font-weight:600;font-size:1.2rem;text-shadow:0 2px 6px #000}
 .live .btn{position:relative;width:100%;max-width:420px}
 #main{display:flex;flex-direction:column;gap:16px}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mnav b{font-size:1.15rem;text-transform:capitalize;color:var(--red-dark)}
+.mnav .btn{min-height:44px;width:56px;padding:0;color:var(--red-dark);border-color:var(--red);background:#fff}
+.mnav .btn:disabled{opacity:.35}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:420px){.days{grid-template-columns:repeat(4,1fr)}}
+.day{appearance:none;border:2px solid var(--red);border-radius:14px;background:#fff;color:var(--red-dark);font:600 1.1rem var(--body);padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:58px}
+.day .di{font-size:.95rem;line-height:1}
+.day.locked{background:#eee5d3;border-color:#c8b99b;color:#9a8b70;cursor:default}
+.day.today{background:var(--red);color:#fff;border-color:var(--red-dark);box-shadow:0 0 0 3px var(--gold)}
+.day:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.story .by{margin:0;color:var(--green);font-weight:600}
+.story-text{display:flex;flex-direction:column;gap:12px}
+.story-text p{font-size:1.12rem;line-height:1.55}
+.story-text .dl b{color:var(--red)}
 #main > .btn{width:100%}
 footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
 @media (prefers-reduced-motion:reduce){.hero-elf svg,.overlay .card,.spin{animation:none}}
@@ -217,8 +232,8 @@ function sparkle(){
     });
   } catch (e) {}
 }
-function speak(key){
-  const who = whoSays(key);
+function speak(key, forced){
+  const who = forced || whoSays(key);
   try {
     player.pause();
     player.src = "audio/" + key + ".mp3";
@@ -230,7 +245,16 @@ function speak(key){
     setTimeout(() => { player.play().catch(() => setTalking(null)); }, 380);
   } catch (e) {}
 }
-player.addEventListener("ended", () => setTalking(null));
+player.addEventListener("ended", () => {
+  if (typeof queue !== "undefined" && queue.length) {
+    const k = queue.shift();
+    try { player.src = "audio/" + k + ".mp3"; player.preservesPitch = false; player.webkitPreservesPitch = false;
+          player.playbackRate = player.defaultPlaybackRate; player.play().catch(() => {}); } catch (e) {}
+    return;
+  }
+  setTalking(null);
+  if (typeof reading !== "undefined" && reading) { reading = null; const b = $("sread"); if (b) b.innerHTML = "🔊 Relire l'histoire"; }
+});
 function hush(){ try { player.pause(); } catch (e) {} setTalking(null); }
 
 /* ---------------------------------------------------------------- sons */
@@ -280,7 +304,7 @@ function render(){
       ${canSpeak() ? `<button class="btn btn-ink" id="say">🔊 Écouter Paillette</button>` : ""}
     </section>`;
   } else if (step >= TOTAL) {
-    html = diplomaHTML();
+    html = storiesHTML() + diplomaHTML();
   } else {
     html = `<section class="card">
       <span class="label">${step === 0 ? "C'est parti !" : step === TOTAL - 1 ? "Dernière devinette" : "Devinette n°" + step}</span>
@@ -319,10 +343,95 @@ function diplomaHTML(){
   </section>`;
 }
 
+/* ---------------------------------------------------------------- histoires du soir (après le jeu de piste) */
+let STORIES = null;
+fetch("histoires.json").then(r => r.ok ? r.json() : null).then(d => { STORIES = d; if (step >= TOTAL) render(); }).catch(() => {});
+const UNLOCK_KEY = "lutins-histoires-toutes";
+let unlockAll = false;
+try { unlockAll = localStorage.getItem(UNLOCK_KEY) === "1"; } catch (e) {}
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function storyDate(s){ const [y, m, d] = s.date.split("-").map(Number); return new Date(y, m - 1, d); }
+function storyOpen(s){ return unlockAll || Date.now() >= storyDate(s).getTime(); }
+function isToday(s){ return new Date().toDateString() === storyDate(s).toDateString(); }
+function dayLabel(s){ const t = storyDate(s); return (t.getDate() === 1 ? "1er" : t.getDate()) + " " + MOIS[t.getMonth()]; }
+function authorName(a){ return a === "tous" ? "Paillette, Lumyne et Rikiki" : ELVES[a].name; }
+let shownMonth = null;   // "AAAA-MM" affiché dans le calendrier
+
+function storiesHTML(){
+  if (!STORIES || !STORIES.length) return "";
+  const months = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort();
+  const now = new Date(), cur = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  if (!shownMonth || !months.includes(shownMonth)) shownMonth = months.includes(cur) ? cur : (cur < months[0] ? months[0] : months[months.length - 1]);
+  const list = STORIES.filter(s => s.date.startsWith(shownMonth));
+  const mi = months.indexOf(shownMonth);
+  const [yy, mm] = shownMonth.split("-").map(Number);
+  const cells = list.map(s => {
+    const open = storyOpen(s), today = isToday(s), d = storyDate(s).getDate();
+    return `<button class="day ${open ? "open" : "locked"} ${today ? "today" : ""}" ${open ? `data-story="${s.date}"` : "disabled"} aria-label="Histoire du ${dayLabel(s)}${open ? "" : ", pas encore disponible"}">
+      <span class="dn">${d}</span><span class="di">${open ? (today ? "★" : "📖") : "🔒"}</span></button>`;
+  }).join("");
+  const nav = months.length > 1 ? `<div class="mnav">
+      <button class="btn btn-soft" id="mprev" ${mi <= 0 ? "disabled" : ""} aria-label="Mois précédent">‹</button>
+      <b>${MOIS[mm - 1]} ${yy}</b>
+      <button class="btn btn-soft" id="mnext" ${mi >= months.length - 1 ? "disabled" : ""} aria-label="Mois suivant">›</button></div>` : "";
+  return `<section class="card">
+    <span class="label">Une histoire chaque soir</span>
+    <h2>Les histoires du soir</h2>
+    <p>Rikiki, Paillette et Lumyne ont écrit une histoire pour chaque soir. Une nouvelle s'ouvre chaque jour : choisis celle de ce soir !</p>
+    ${nav}
+    <div class="days">${cells}</div>
+  </section>`;
+}
+
+let queue = [], reading = null;
+function playQueue(keys, who){
+  queue = keys.slice(1);
+  speak(keys[0], who);
+}
+function stopReading(){ queue = []; reading = null; hush(); const b = $("sread"); if (b) b.innerHTML = "🔊 Lire à ma place"; const r = $("sreader"); if (r) r.textContent = ""; }
+function openStory(id){
+  const s = STORIES.find(x => x.date === id); if (!s) return;
+  const n = id;
+  let body = "", para = [];
+  const flush = () => { if (para.length) { body += `<p>${para.map(esc).join(" ")}</p>`; para = []; } };
+  for (const ln of s.lines) {
+    if (ln.br) { flush(); continue; }
+    if (ln.who) { flush(); body += `<p class="dl"><b>${ELVES[ln.who].name} :</b> ${esc(ln.t)}</p>`; }
+    else para.push(ln.t);
+  }
+  flush();
+  $("overlay").innerHTML = `<section class="card story" role="dialog" aria-modal="true" aria-labelledby="stt">
+    <span class="label">Histoire du ${dayLabel(s)}</span>
+    <h2 id="stt">${esc(s.title)}</h2>
+    <p class="by">Écrite par ${authorName(s.author)}</p>
+    <div class="row"><button class="btn btn-main" id="sread">🔊 Lire à ma place</button><button class="btn btn-ink" id="sclose">Fermer</button></div>
+    <p class="by" id="sreader" aria-live="polite"></p>
+    <div class="story-text">${body}</div>
+    <div class="row"><button class="btn btn-ink" id="sclose2">Fermer</button></div>
+  </section>`;
+  $("overlay").hidden = false;
+  $("overlay").scrollTop = 0;
+  const close = () => { stopReading(); $("overlay").hidden = true; };
+  $("sclose").onclick = close; $("sclose2").onclick = close;
+  $("sread").onclick = () => {
+    if (reading === n) { stopReading(); return; }
+    let keys, who;
+    if (s.author === "tous") { keys = ["histoires/h" + s.date + "-tous"]; who = "paillette"; $("sreader").textContent = "Lue par Paillette, Lumyne et Rikiki"; }
+    else {
+      who = ["paillette", "lumyne", "rikiki"][Math.floor(Math.random() * 3)];
+      keys = ["histoires/intro-" + who + "-" + s.author, "histoires/h" + s.date + "-" + who];
+      $("sreader").textContent = "Lue par " + ELVES[who].name;
+    }
+    reading = n; $("sread").innerHTML = "⏹ Arrêter la lecture";
+    playQueue(keys, who);
+  };
+}
+
 function parentHTML(){
   return `<section class="parent" aria-label="Espace parents">
     <h3>Espace parents</h3>
     <p>Codes trouvés : ${step} sur ${TOTAL}. Pour tester sans QR code, touche un numéro (il compte comme scanné).</p>
+    <button class="btn btn-soft" id="unlock">${unlockAll ? "Histoires : toutes ouvertes (test) — refermer" : "Ouvrir toutes les histoires (test)"}</button>
     <div class="grid">${Array.from({length:TOTAL},(_,i)=>`<button class="btn btn-soft" data-sim="${i+1}">Code ${i+1}</button>`).join("")}</div>
     <div class="row"><button class="btn btn-main" id="reset">Remettre à zéro</button><button class="btn btn-soft" id="closeP">Fermer</button></div>
   </section>`;
@@ -334,6 +443,12 @@ function bind(){
   const lv = $("live"); if (lv) lv.onclick = startLive;
   const f = $("file"); if (f) f.onchange = (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) handlePhoto(file); };
   document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => handleCode(+b.dataset.sim));
+  document.querySelectorAll("[data-story]").forEach(b => b.onclick = () => openStory(b.dataset.story));
+  const mp = $("mprev"), mn = $("mnext");
+  const shift = (k) => { const ms = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort(); const i = ms.indexOf(shownMonth) + k; if (ms[i]) { shownMonth = ms[i]; render(); } };
+  if (mp) mp.onclick = () => shift(-1);
+  if (mn) mn.onclick = () => shift(1);
+  const ul = $("unlock"); if (ul) ul.onclick = () => { unlockAll = !unlockAll; try { localStorage.setItem(UNLOCK_KEY, unlockAll ? "1" : "0"); } catch (e) {} render(); };
   const r = $("reset"); if (r) r.onclick = () => { step = 0; started = false; note = ""; save(); render(); };
   const c = $("closeP"); if (c) c.onclick = () => { parentOpen = false; render(); };
 }
