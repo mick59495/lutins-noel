@@ -26,6 +26,10 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 .elf.found svg{transform:scale(1.04)}
 .elf.found .nm{color:var(--gold)}
 .elf .nm{letter-spacing:.02em}
+.elf.talking svg{animation:talk .32s ease-in-out infinite alternate;filter:drop-shadow(0 0 10px var(--gold))}
+.elf.locked.talking svg{filter:brightness(0) opacity(.55) drop-shadow(0 0 10px var(--gold))}
+.hero-elf.talking svg{animation:talk .32s ease-in-out infinite alternate}
+@keyframes talk{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.06) rotate(-2deg)}}
 .steps{display:flex;gap:8px;justify-content:center}
 .steps i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35)}
 .steps i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px var(--gold)}
@@ -182,10 +186,45 @@ let tts = null;
 const player = new Audio();
 player.preload = "auto";
 const canSpeak = () => true;
-function speak(key){
-  try { player.pause(); player.src = "audio/" + key + ".mp3"; player.currentTime = 0; player.play().catch(() => {}); } catch (e) {}
+// Voix « de lutin » : un peu plus rapide et plus aiguë que la voix d'origine (sans préserver la hauteur).
+const ELF_RATE = {paillette: 1.08, lumyne: 1.12, rikiki: 1.07};
+function whoSays(key){
+  if (key === "intro") return "paillette";
+  if (key === "game") return "lumyne";
+  const m = /^(riddle|found)-(\d+)$/.exec(key);
+  if (!m) return "paillette";
+  const n = +m[2];
+  return m[1] === "riddle" ? speakerFor(n) : (FOUND[n].elf || speakerFor(n));
 }
-function hush(){ try { player.pause(); } catch (e) {} }
+function setTalking(who){
+  document.querySelectorAll(".elf, .hero-elf").forEach(el => el.classList.toggle("talking", !!who && el.dataset.who === who));
+}
+function sparkle(){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    [1568, 2093, 2637, 3136].forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(); o.type = "sine"; o.frequency.value = f;
+      const t = actx.currentTime + i * 0.06;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.4);
+    });
+  } catch (e) {}
+}
+function speak(key){
+  const who = whoSays(key);
+  try {
+    player.pause();
+    player.src = "audio/" + key + ".mp3";
+    player.preservesPitch = false; player.mozPreservesPitch = false; player.webkitPreservesPitch = false;
+    player.playbackRate = ELF_RATE[who] || 1.08;
+    player.defaultPlaybackRate = player.playbackRate;
+    sparkle();
+    setTalking(who);
+    setTimeout(() => { player.play().catch(() => setTalking(null)); }, 380);
+  } catch (e) {}
+}
+player.addEventListener("ended", () => setTalking(null));
+function hush(){ try { player.pause(); } catch (e) {} setTalking(null); }
 
 /* ---------------------------------------------------------------- sons */
 let actx = null;
@@ -211,7 +250,7 @@ function foundElves(){ const f = new Set(); for (let n = 1; n <= step; n++) if (
 
 function renderHeader(){
   const f = foundElves();
-  $("team").innerHTML = TEAM_ORDER.map(k => `<div class="elf ${f.has(k) ? "found" : "locked"}">${ELVES[k].svg}<span class="nm">${f.has(k) ? ELVES[k].name : "???"}</span></div>`).join("");
+  $("team").innerHTML = TEAM_ORDER.map(k => `<div class="elf ${f.has(k) ? "found" : "locked"}" data-who="${k}">${ELVES[k].svg}<span class="nm">${f.has(k) ? ELVES[k].name : "???"}</span></div>`).join("");
   $("steps").innerHTML = Array.from({length: TOTAL}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("");
 }
 
@@ -403,7 +442,7 @@ function celebrate(n){
   burst(elf ? 160 : 90);
   const last = n === TOTAL;
   $("overlay").innerHTML = `<section class="card" role="dialog" aria-modal="true" aria-labelledby="ovt">
-    ${elf ? `<div class="hero-elf">${elf.svg}</div>` : ""}
+    ${elf ? `<div class="hero-elf" data-who="${F.elf}">${elf.svg}</div>` : ""}
     <span class="label">Code n°${n} trouvé</span>
     <h2 id="ovt">${esc(F.title)}</h2>${paras(F.text)}
     <div class="sign">${ELVES[who].name}</div>
