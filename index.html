@@ -79,6 +79,8 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 .live .frame{position:absolute;left:50%;top:42%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:5px solid var(--gold);border-radius:24px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
 .live .livetxt{position:relative;color:#fff;font-weight:600;font-size:1.2rem;text-shadow:0 2px 6px #000}
 .live .btn{position:relative;width:100%;max-width:420px}
+#main{display:flex;flex-direction:column;gap:16px}
+#main > .btn{width:100%}
 footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
 @media (prefers-reduced-motion:reduce){.hero-elf svg,.overlay .card,.spin{animation:none}}
 </style>
@@ -143,7 +145,7 @@ const INTRO = {
 };
 // RIDDLES[i] = ce qu'il faut faire pour trouver le code i+1
 const RIDDLES = [
-  "Le premier code est sur notre lettre !\nAppuie sur « Scanner un code »\net prends-le en photo.",
+  "Le premier code est sur notre lettre !\nAppuie sur « Scanner un code »\net vise-le avec la caméra.",
   "Tout au fond de l'appartement,\nil y a la chambre d'un garçon\ndont le prénom n'a que 3 lettres.\nLe code s'y cache... cherche bien !",
   "Je suis grand, et dedans il fait tout froid.\nJe garde le lait, le beurre et les yaourts au frais.\nRegarde bien sur moi !",
   "Nous marchons toujours par deux,\nà l'école, au parc, et même sous la pluie.\nLe soir, nous nous reposons dans l'entrée.",
@@ -285,8 +287,7 @@ function render(){
     ${note ? `<div class="toast" role="status">${esc(note)}</div>` : ""}
     ${busy ? `<div class="busy"><div class="spin"></div>Les lutins regardent ta photo...</div>`
            : liveOK
-             ? `<button class="btn btn-main" id="live">${CAM}Scanner un code</button>
-                <label class="btn btn-soft scan">Ou prendre une photo<input id="file" type="file" accept="image/*" capture="environment"></label>`
+             ? `<button class="btn btn-main" id="live">${CAM}Scanner un code</button>`
              : `<label class="btn btn-main scan">${CAM}Scanner un code<input id="file" type="file" accept="image/*" capture="environment"></label>`}`;
   }
   if (parentOpen) html += parentHTML();
@@ -340,7 +341,7 @@ async function startLive(){
     stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false});
   } catch (e) {
     liveOK = false;
-    note = "La caméra ne s'ouvre pas en direct ici. Appuie sur « Scanner un code » pour prendre le code en photo.";
+    note = "La caméra ne s'ouvre pas. Appuie à nouveau sur « Scanner un code » : tu pourras prendre le code en photo.";
     render(); return;
   }
   const box = document.createElement("div");
