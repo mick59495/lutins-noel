@@ -175,33 +175,17 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify({step, started})
 /* ---------------------------------------------------------------- voix des lutins
    1) synthèse vocale du téléphone (hauteur réglable : Lumyne aiguë, Rikiki grave)
    2) sinon voix Claude si disponible ; sinon le bouton n'apparaît pas. */
-const synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
-let frVoice = null;
-function pickVoice(){
-  if (!synth) return;
-  const vs = synth.getVoices() || [];
-  frVoice = vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
-}
-if (synth) { pickVoice(); try { synth.onvoiceschanged = pickVoice; } catch (e) {} }
+/* Voix enregistrées (fichiers audio/xxx.mp3) : Paillette = Vivienne, Lumyne = Eloise, Rikiki = Henri.
+   Un seul lecteur audio, « débloqué » au premier toucher, pour que les répliques suivantes puissent se lancer seules. */
 let tts = null;
-(async () => { await null; try { tts = window.claude && claude.use ? await claude.use("tts") : null; } catch (e) { tts = null; } render(); })();
-const canSpeak = () => !!(synth || tts);
-function speak(text, who){
-  const e = ELVES[who] || ELVES.paillette;
-  const t = text.replace(/\n/g, " ").replace(/\.\.\./g, "…");
-  if (synth) {
-    try {
-      synth.cancel();
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = "fr-FR"; if (frVoice) u.voice = frVoice;
-      u.pitch = e.pitch; u.rate = e.rate;
-      synth.speak(u);
-      return;
-    } catch (err) {}
-  }
-  if (tts) tts.speak(t, {voice: e.voice, language: "fr"}).catch(() => {});
+(async () => { await null; render(); })();
+const player = new Audio();
+player.preload = "auto";
+const canSpeak = () => true;
+function speak(key){
+  try { player.pause(); player.src = "audio/" + key + ".mp3"; player.currentTime = 0; player.play().catch(() => {}); } catch (e) {}
 }
-function hush(){ try { synth && synth.cancel(); } catch (e) {} try { tts && tts.stop && tts.stop(); } catch (e) {} }
+function hush(){ try { player.pause(); } catch (e) {} }
 
 /* ---------------------------------------------------------------- sons */
 let actx = null;
@@ -300,8 +284,8 @@ function parentHTML(){
 }
 
 function bind(){
-  const go = $("go"); if (go) go.onclick = () => { started = true; save(); chime("elf"); render(); speak(RIDDLES[0], "paillette"); };
-  const say = $("say"); if (say) say.onclick = () => speak(!started ? INTRO.title + " " + INTRO.text : RIDDLES[step], speakerFor(step));
+  const go = $("go"); if (go) go.onclick = () => { started = true; save(); chime("elf"); render(); speak("riddle-0"); };
+  const say = $("say"); if (say) say.onclick = () => speak(!started ? "intro" : "riddle-" + step);
   const lv = $("live"); if (lv) lv.onclick = startLive;
   const f = $("file"); if (f) f.onchange = (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) handlePhoto(file); };
   document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => handleCode(+b.dataset.sim));
@@ -429,12 +413,13 @@ function celebrate(n){
     </div>
   </section>`;
   $("overlay").hidden = false;
-  const s = $("ovsay"); if (s) s.onclick = () => speak(F.title + " " + F.text, who);
+  const s = $("ovsay"); if (s) s.onclick = () => speak("found-" + n);
+  setTimeout(() => speak("found-" + n), 700);
   $("ovnext").onclick = () => {
     $("overlay").hidden = true; hush();
     if (last) { burst(260); chime("win"); }
     render(); window.scrollTo({top: 0, behavior: "smooth"});
-    if (!last) speak(RIDDLES[step], speakerFor(step));
+    if (!last) speak("riddle-" + step);
   };
   $("ovnext").focus();
 }
@@ -453,7 +438,7 @@ function startGame(done){
     <button class="btn btn-main" id="gstart">J'y vais !</button>
   </section>`;
   ov.hidden = false;
-  speak("Oups ! J'ai versé beaucoup trop de bain moussant, et l'indice est caché sous les bulles ! Éclate " + GOAL + " bulles pour le retrouver !", "lumyne");
+  speak("game");
   $("gstart").onclick = () => play(done);
   $("gstart").focus();
 }
