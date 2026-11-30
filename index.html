@@ -319,7 +319,11 @@ function render(){
              ? `<button class="btn btn-main" id="live">${CAM}Scanner un code</button>`
              : `<label class="btn btn-main scan">${CAM}Scanner un code<input id="file" type="file" accept="image/*" capture="environment"></label>`}`;
   }
-  if (parentOpen) html += parentHTML();
+  if (parentOpen) {
+    // aperçu parent : les histoires sont visibles même si le jeu de piste n'est pas terminé
+    if (unlockAll && step < TOTAL) html += storiesHTML() || `<div class="toast">Les histoires se chargent… réessaie dans un instant.</div>`;
+    html += parentHTML();
+  }
   m.innerHTML = html;
   bind();
 }
@@ -345,7 +349,7 @@ function diplomaHTML(){
 
 /* ---------------------------------------------------------------- histoires du soir (après le jeu de piste) */
 let STORIES = null;
-fetch("histoires.json").then(r => r.ok ? r.json() : null).then(d => { STORIES = d; if (step >= TOTAL) render(); }).catch(() => {});
+fetch("histoires.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).then(d => { STORIES = d; if (step >= TOTAL || parentOpen) render(); }).catch(() => {});
 const UNLOCK_KEY = "lutins-histoires-toutes";
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === "1"; } catch (e) {}
