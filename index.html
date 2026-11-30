@@ -173,10 +173,15 @@ const TOTAL = 10;
 
 /* ---------------------------------------------------------------- état (gardé sur ce téléphone) */
 const KEY = "lutins-emma-progress";
-let step = 0;         // nombre de codes trouvés (0 à 6)
+// Changer RESET_ID remet la progression à zéro sur tous les téléphones à la prochaine ouverture.
+const RESET_ID = "2026-11-30-depart";
+let step = 0;         // nombre de codes trouvés (0 à 10)
 let started = false;
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { step = s.step|0; started = !!s.started; } } catch (e) {}
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({step, started})); } catch (e) {} }
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (s && s.reset === RESET_ID) { step = s.step|0; started = !!s.started; }
+} catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({step, started, reset: RESET_ID})); } catch (e) {} }
 
 /* ---------------------------------------------------------------- voix des lutins
    1) synthèse vocale du téléphone (hauteur réglable : Lumyne aiguë, Rikiki grave)
