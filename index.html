@@ -123,6 +123,9 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .mini-btn{appearance:none;border:0;width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#e2394a,var(--red));color:#fff;font-size:1.5rem;cursor:pointer;flex:0 0 56px;box-shadow:0 3px 0 var(--red-dark)}
 .mini-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .story.withmini{margin-bottom:96px}
+.story > .row:first-of-type{align-items:center;justify-content:space-between}
+.story > .row:first-of-type .by{flex:1 1 auto}
+.row .btn.btn-close{flex:0 0 auto;min-height:44px;padding:8px 18px;font-size:1rem}
 .row .btn.btn-icon{flex:0 0 64px;width:64px;min-height:64px;padding:0;border-radius:50%;font-size:1.7rem}
 .story .by{margin:0;color:var(--green);font-weight:600}
 .story-text{display:flex;flex-direction:column;gap:12px}
@@ -299,7 +302,7 @@ player.addEventListener("ended", () => {
     return;
   }
   setTalking(null);
-  if (typeof reading !== "undefined" && reading) { reading = null; paused = false; setReadBtn("again"); }
+  if (typeof reading !== "undefined" && reading) { paused = true; setReadBtn("play"); $("miniprog").style.width = "100%"; player.currentTime = 0; }
 });
 function hush(){ try { player.pause(); } catch (e) {} setTalking(null); }
 
@@ -492,7 +495,7 @@ function togglePause(){
 }
 $("minibtn").addEventListener("click", togglePause);
 player.addEventListener("timeupdate", () => {
-  if (reading && player.duration && !queue.length) $("miniprog").style.width = (player.currentTime / player.duration * 100) + "%";
+  if (reading && player.duration && !paused) $("miniprog").style.width = (player.currentTime / player.duration * 100) + "%";
 });
 function stopReading(){ queue = []; reading = null; paused = false; hush(); setReadBtn("start"); const r = $("sreader"); if (r) r.textContent = ""; }
 function openStory(id){
@@ -509,9 +512,7 @@ function openStory(id){
   $("overlay").innerHTML = `<section class="card story" role="dialog" aria-modal="true" aria-labelledby="stt">
     <span class="label">Histoire du ${dayLabel(s)}</span>
     <h2 id="stt">${esc(s.title)}</h2>
-    <p class="by">Écrite par ${authorName(s.author)}</p>
-    <div class="row"><button class="btn btn-main" id="sread">🔊 Lire à ma place</button><button class="btn btn-ink" id="sclose">Fermer</button></div>
-    <p class="by" id="sreader" aria-live="polite"></p>
+    <div class="row"><p class="by">Écrite et lue par ${authorName(s.author)}</p><button class="btn btn-ink btn-close" id="sclose">Fermer</button></div>
     <div class="story-text">${body}</div>
     <div class="row"><button class="btn btn-ink" id="sclose2">Fermer</button></div>
   </section>`;
@@ -519,23 +520,16 @@ function openStory(id){
   $("overlay").scrollTop = 0;
   const close = () => { stopReading(); $("overlay").hidden = true; };
   $("sclose").onclick = close; $("sclose2").onclick = close;
-  $("sread").onclick = () => {
-    if (reading === n) { togglePause(); return; }
-    $("minititle").textContent = s.title;
-    let keys, who;
-    if (s.author === "tous") { keys = ["histoires/h" + s.date + "-tous"]; who = "paillette"; $("sreader").textContent = "Lue par Paillette, Lumyne et Rikiki"; }
-    else {
-      who = ["paillette", "lumyne", "rikiki"][Math.floor(Math.random() * 3)];
-      keys = ["histoires/intro-" + who + "-" + s.author, "histoires/h" + s.date + "-" + who];
-      $("sreader").textContent = "Lue par " + ELVES[who].name;
-    }
-    reading = n; paused = false; readerWho = who;
-    $("miniwho").textContent = $("sreader").textContent;
-    $("minielf").innerHTML = ELVES[who].svg;
-    $("miniprog").style.width = "0";
-    setReadBtn("pause");
-    playQueue(keys, who);
-  };
+  // Lecture immédiate par le lutin qui a écrit l'histoire, lecteur en bas de l'écran.
+  const who = s.author === "tous" ? "paillette" : s.author;
+  $("minititle").textContent = s.title;
+  $("miniwho").textContent = "Lue par " + authorName(s.author);
+  $("minielf").innerHTML = ELVES[who].svg;
+  $("miniprog").style.width = "0";
+  reading = n; paused = false; readerWho = who;
+  setReadBtn("pause");
+  queue = [];
+  speak("histoires/h" + s.date, who);
 }
 
 function parentHTML(){
