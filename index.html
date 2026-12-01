@@ -106,6 +106,8 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .day .di{font-size:.95rem;line-height:1}
 .day.locked{background:#eee5d3;border-color:#c8b99b;color:#9a8b70;cursor:default}
 .day.today{background:var(--red);color:#fff;border-color:var(--red-dark);box-shadow:0 0 0 3px var(--gold)}
+.day.today.locked{background:#fff3d6;color:var(--red-dark);border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.5)}
+.day.today.locked .di{font-size:.8rem;font-weight:700}
 .day:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .story .by{margin:0;color:var(--green);font-weight:600}
 .story-text{display:flex;flex-direction:column;gap:12px}
@@ -378,7 +380,8 @@ let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === "1"; } catch (e) {}
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 function storyDate(s){ const [y, m, d] = s.date.split("-").map(Number); return new Date(y, m - 1, d); }
-function storyOpen(s){ return unlockAll || Date.now() >= storyDate(s).getTime(); }
+const OPEN_HOUR = 20;   // l'histoire du jour se débloque à 20 h
+function storyOpen(s){ const t = storyDate(s); t.setHours(OPEN_HOUR, 0, 0, 0); return unlockAll || Date.now() >= t.getTime(); }
 function isToday(s){ return new Date().toDateString() === storyDate(s).toDateString(); }
 function dayLabel(s){ const t = storyDate(s); return (t.getDate() === 1 ? "1er" : t.getDate()) + " " + MOIS[t.getMonth()]; }
 function authorName(a){ return a === "tous" ? "Paillette, Lumyne et Rikiki" : ELVES[a].name; }
@@ -395,7 +398,7 @@ function storiesHTML(){
   const cells = list.map(s => {
     const open = storyOpen(s), today = isToday(s), d = storyDate(s).getDate();
     return `<button class="day ${open ? "open" : "locked"} ${today ? "today" : ""}" ${open ? `data-story="${s.date}"` : "disabled"} aria-label="Histoire du ${dayLabel(s)}${open ? "" : ", pas encore disponible"}">
-      <span class="dn">${d}</span><span class="di">${open ? (today ? "★" : "📖") : "🔒"}</span></button>`;
+      <span class="dn">${d}</span><span class="di">${open ? (today ? "★" : "📖") : (today ? "20h" : "🔒")}</span></button>`;
   }).join("");
   const nav = months.length > 1 ? `<div class="mnav">
       <button class="btn btn-soft" id="mprev" ${mi <= 0 ? "disabled" : ""} aria-label="Mois précédent">‹</button>
@@ -404,7 +407,7 @@ function storiesHTML(){
   return `<section class="card">
     <span class="label">Une histoire chaque soir</span>
     <h2>Les histoires du soir</h2>
-    <p>Rikiki, Paillette et Lumyne ont écrit une histoire pour chaque soir. Une nouvelle s'ouvre chaque jour : choisis celle de ce soir !</p>
+    <p>Rikiki, Paillette et Lumyne ont écrit une histoire pour chaque soir. Chaque jour, une nouvelle histoire s'ouvre à 20 heures : c'est l'heure de l'histoire !</p>
     ${nav}
     <div class="days">${cells}</div>
   </section>`;
