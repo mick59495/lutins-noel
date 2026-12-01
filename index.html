@@ -82,6 +82,9 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 .live .livetxt{position:relative;color:#fff;font-weight:600;font-size:1.2rem;text-shadow:0 2px 6px #000}
 .live .btn{position:relative;width:100%;max-width:420px}
 #main{display:flex;flex-direction:column;gap:16px}
+.dipbtn{appearance:none;border:2px solid var(--gold);background:rgba(242,193,78,.15);color:var(--gold);font:600 1rem var(--body);border-radius:999px;padding:9px 18px;cursor:pointer;margin-top:4px}
+.dipbtn:hover{background:rgba(242,193,78,.28)}
+.dipbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mnav b{font-size:1.15rem;text-transform:capitalize;color:var(--red-dark)}
 .mnav .btn{min-height:44px;width:56px;padding:0;color:var(--red-dark);border-color:var(--red);background:#fff}
@@ -110,6 +113,7 @@ footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
     <h1 id="title">Les Lutins d'Emma</h1>
     <div class="team" id="team"></div>
     <div class="steps" id="steps" aria-label="Codes trouvés"></div>
+    <button class="dipbtn" id="dipbtn" hidden>🏅 Mon diplôme</button>
   </header>
   <main id="main"></main>
   <footer>Poste magique des lutins · Rovaniemi → Dunkerque</footer>
@@ -199,6 +203,9 @@ try {
   if (s && s.reset === RESET_ID) { step = s.step|0; started = !!s.started; }
 } catch (e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({step, started, reset: RESET_ID})); } catch (e) {} }
+// Le jeu de piste est terminé (1er décembre 2026) : l'appli s'ouvre directement sur les histoires.
+const HUNT_OVER = true;
+if (HUNT_OVER) { step = 10; started = true; }
 
 /* ---------------------------------------------------------------- voix des lutins
    1) synthèse vocale du téléphone (hauteur réglable : Lumyne aiguë, Rikiki grave)
@@ -285,6 +292,8 @@ function renderHeader(){
   const f = foundElves();
   $("team").innerHTML = TEAM_ORDER.map(k => `<div class="elf ${f.has(k) ? "found" : "locked"}" data-who="${k}">${ELVES[k].svg}<span class="nm">${f.has(k) ? ELVES[k].name : "???"}</span></div>`).join("");
   $("steps").innerHTML = Array.from({length: TOTAL}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("");
+  $("steps").hidden = step >= TOTAL;
+  $("dipbtn").hidden = step < TOTAL;
 }
 
 const CAM = `<svg class="cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>`;
@@ -306,7 +315,7 @@ function render(){
       ${canSpeak() ? `<button class="btn btn-ink" id="say">🔊 Écouter Paillette</button>` : ""}
     </section>`;
   } else if (step >= TOTAL) {
-    html = storiesHTML() + diplomaHTML();
+    html = storiesHTML() || `<section class="card"><h2>Les histoires du soir</h2><p>Les histoires des lutins arrivent… un petit instant !</p></section>`;
   } else {
     html = `<section class="card">
       <span class="label">${step === 0 ? "C'est parti !" : step === TOTAL - 1 ? "Dernière devinette" : "Devinette n°" + step}</span>
@@ -439,7 +448,7 @@ function parentHTML(){
     <p>Codes trouvés : ${step} sur ${TOTAL}. Pour tester sans QR code, touche un numéro (il compte comme scanné).</p>
     <button class="btn btn-soft" id="unlock">${unlockAll ? "Histoires : toutes ouvertes (test) — refermer" : "Ouvrir toutes les histoires (test)"}</button>
     <div class="grid">${Array.from({length:TOTAL},(_,i)=>`<button class="btn btn-soft" data-sim="${i+1}">Code ${i+1}</button>`).join("")}</div>
-    <div class="row"><button class="btn btn-main" id="reset">Remettre à zéro</button><button class="btn btn-soft" id="closeP">Fermer</button></div>
+    <div class="row">${HUNT_OVER ? "" : `<button class="btn btn-main" id="reset">Remettre à zéro</button>`}<button class="btn btn-soft" id="closeP">Fermer</button></div>
   </section>`;
 }
 
@@ -686,6 +695,15 @@ function burst(count){
     if (parts.length) requestAnimationFrame(step_); else { running = false; x.clearRect(0, 0, c.width, c.height); }
   }
 }
+
+/* ---------------------------------------------------------------- diplôme (bouton sous le titre) */
+$("dipbtn").addEventListener("click", () => {
+  $("overlay").innerHTML = diplomaHTML().replace(/<\/section>\s*$/, `<button class="btn btn-ink" id="dclose">Fermer</button></section>`);
+  $("overlay").hidden = false; $("overlay").scrollTop = 0;
+  burst(120); chime("win");
+  $("dclose").onclick = () => { $("overlay").hidden = true; };
+  $("dclose").focus();
+});
 
 /* ---------------------------------------------------------------- espace parents : toucher 5 fois le titre */
 let taps = 0, tapT = 0;
