@@ -419,9 +419,11 @@ function dayLabel(s){ const t = storyDate(s); return (t.getDate() === 1 ? "1er" 
 function authorName(a){ return a === "tous" ? "Paillette, Lumyne et Rikiki" : ELVES[a].name; }
 let shownMonth = null;   // "AAAA-MM" affiché dans le calendrier
 
+// Le calendrier couvre toute l'année des lutins : de décembre 2026 à novembre 2027 (retour le 1er décembre 2027).
+const MONTHS = Array.from({length: 12}, (_, i) => { const d = new Date(2026, 11 + i, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); });
 function storiesHTML(){
-  if (!STORIES || !STORIES.length) return "";
-  const months = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort();
+  if (!STORIES) return "";
+  const months = MONTHS;
   const now = new Date(), cur = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
   if (!shownMonth || !months.includes(shownMonth)) shownMonth = months.includes(cur) ? cur : (cur < months[0] ? months[0] : months[months.length - 1]);
   const mi = months.indexOf(shownMonth);
@@ -559,7 +561,7 @@ function bind(){
   document.querySelectorAll("[data-story]").forEach(b => b.onclick = () => openStory(b.dataset.story));
   document.querySelectorAll("[data-locked]").forEach(b => b.onclick = () => lockedPopup(b.dataset.locked));
   const mp = $("mprev"), mn = $("mnext");
-  const shift = (k) => { const ms = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort(); const i = ms.indexOf(shownMonth) + k; if (ms[i]) { shownMonth = ms[i]; render(); } };
+  const shift = (k) => { const i = MONTHS.indexOf(shownMonth) + k; if (MONTHS[i]) { shownMonth = MONTHS[i]; render(); } };
   if (mp) mp.onclick = () => shift(-1);
   if (mn) mn.onclick = () => shift(1);
   const ul = $("unlock"); if (ul) ul.onclick = () => { unlockAll = !unlockAll; try { localStorage.setItem(UNLOCK_KEY, unlockAll ? "1" : "0"); } catch (e) {} render(); };
