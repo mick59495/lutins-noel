@@ -111,6 +111,18 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .day.today.locked{background:#fff3d6;color:var(--red-dark);border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.5)}
 .day.today.locked .di{font-size:.8rem;font-weight:700}
 .day:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:34;background:#0d1a3a;border-top:2px solid var(--gold);box-shadow:0 -6px 18px rgba(0,0,0,.4);
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(16px,env(safe-area-inset-left,0px))}
+.mini-bar{height:4px;margin:0 calc(-1 * max(16px,env(safe-area-inset-right,0px))) 10px calc(-1 * max(16px,env(safe-area-inset-left,0px)));background:rgba(255,255,255,.15)}
+.mini-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s linear}
+.mini-row{display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+.mini-elf svg{width:44px;height:auto;display:block}
+.mini-txt{flex:1;min-width:0;display:flex;flex-direction:column;color:#fff}
+.mini-txt b{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-txt span{font-size:.85rem;color:var(--gold)}
+.mini-btn{appearance:none;border:0;width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#e2394a,var(--red));color:#fff;font-size:1.5rem;cursor:pointer;flex:0 0 56px;box-shadow:0 3px 0 var(--red-dark)}
+.mini-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.story.withmini{margin-bottom:96px}
 .row .btn.btn-icon{flex:0 0 64px;width:64px;min-height:64px;padding:0;border-radius:50%;font-size:1.7rem}
 .story .by{margin:0;color:var(--green);font-weight:600}
 .story-text{display:flex;flex-direction:column;gap:12px}
@@ -136,6 +148,15 @@ footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
 </div>
 
 <div class="overlay" id="overlay" hidden></div>
+
+<div class="mini" id="mini" hidden role="region" aria-label="Lecteur de l'histoire">
+  <div class="mini-bar"><i id="miniprog"></i></div>
+  <div class="mini-row">
+    <div class="mini-elf" id="minielf" aria-hidden="true"></div>
+    <div class="mini-txt"><b id="minititle"></b><span id="miniwho"></span></div>
+    <button class="mini-btn" id="minibtn" aria-label="Mettre en pause">⏸</button>
+  </div>
+</div>
 
 <script>
 /* ---------------------------------------------------------------- les lutins (dessins) */
@@ -453,12 +474,26 @@ function playQueue(keys, who){
 }
 // Bouton 2 en 1 : « Lire à ma place » au départ, puis icône pause / lecture.
 function setReadBtn(mode){
+  const mb = $("minibtn");
+  if (mode === "pause") { mb.textContent = "⏸"; mb.setAttribute("aria-label", "Mettre en pause"); }
+  else if (mode === "play") { mb.textContent = "▶"; mb.setAttribute("aria-label", "Reprendre la lecture"); }
+  $("mini").hidden = !(mode === "pause" || mode === "play");
+  const ov = document.querySelector(".overlay .story"); if (ov) ov.classList.toggle("withmini", !$("mini").hidden);
   const b = $("sread"); if (!b) return;
   b.classList.toggle("btn-icon", mode === "pause" || mode === "play");
   if (mode === "pause") { b.innerHTML = "⏸"; b.setAttribute("aria-label", "Mettre en pause"); b.title = "Pause"; }
   else if (mode === "play") { b.innerHTML = "▶"; b.setAttribute("aria-label", "Reprendre la lecture"); b.title = "Reprendre"; }
   else { b.innerHTML = mode === "again" ? "🔊 Relire l'histoire" : "🔊 Lire à ma place"; b.removeAttribute("aria-label"); b.title = ""; }
 }
+function togglePause(){
+  if (!reading) return;
+  if (paused) { paused = false; player.play().catch(() => {}); setTalking(readerWho); setReadBtn("pause"); }
+  else { paused = true; player.pause(); setTalking(null); setReadBtn("play"); }
+}
+$("minibtn").addEventListener("click", togglePause);
+player.addEventListener("timeupdate", () => {
+  if (reading && player.duration && !queue.length) $("miniprog").style.width = (player.currentTime / player.duration * 100) + "%";
+});
 function stopReading(){ queue = []; reading = null; paused = false; hush(); setReadBtn("start"); const r = $("sreader"); if (r) r.textContent = ""; }
 function openStory(id){
   const s = STORIES.find(x => x.date === id); if (!s) return;
@@ -485,11 +520,8 @@ function openStory(id){
   const close = () => { stopReading(); $("overlay").hidden = true; };
   $("sclose").onclick = close; $("sclose2").onclick = close;
   $("sread").onclick = () => {
-    if (reading === n) {
-      if (paused) { paused = false; player.play().catch(() => {}); setTalking(readerWho); setReadBtn("pause"); }
-      else { paused = true; player.pause(); setTalking(null); setReadBtn("play"); }
-      return;
-    }
+    if (reading === n) { togglePause(); return; }
+    $("minititle").textContent = s.title;
     let keys, who;
     if (s.author === "tous") { keys = ["histoires/h" + s.date + "-tous"]; who = "paillette"; $("sreader").textContent = "Lue par Paillette, Lumyne et Rikiki"; }
     else {
@@ -497,7 +529,11 @@ function openStory(id){
       keys = ["histoires/intro-" + who + "-" + s.author, "histoires/h" + s.date + "-" + who];
       $("sreader").textContent = "Lue par " + ELVES[who].name;
     }
-    reading = n; paused = false; readerWho = who; setReadBtn("pause");
+    reading = n; paused = false; readerWho = who;
+    $("miniwho").textContent = $("sreader").textContent;
+    $("minielf").innerHTML = ELVES[who].svg;
+    $("miniprog").style.width = "0";
+    setReadBtn("pause");
     playQueue(keys, who);
   };
 }
