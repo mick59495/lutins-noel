@@ -424,11 +424,16 @@ function storiesHTML(){
   const months = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort();
   const now = new Date(), cur = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
   if (!shownMonth || !months.includes(shownMonth)) shownMonth = months.includes(cur) ? cur : (cur < months[0] ? months[0] : months[months.length - 1]);
-  const list = STORIES.filter(s => s.date.startsWith(shownMonth));
   const mi = months.indexOf(shownMonth);
   const [yy, mm] = shownMonth.split("-").map(Number);
+  // Tous les jours du mois sont affichés : un jour sans histoire (pas encore arrivée) reste verrouillé.
+  const nDays = new Date(yy, mm, 0).getDate();
+  const list = Array.from({length: nDays}, (_, i) => {
+    const date = shownMonth + "-" + String(i + 1).padStart(2, "0");
+    return STORIES.find(s => s.date === date) || {date, missing: true};
+  });
   const cells = list.map(s => {
-    const open = storyOpen(s), today = isToday(s), d = storyDate(s).getDate();
+    const open = !s.missing && storyOpen(s), today = isToday(s), d = storyDate(s).getDate();
     return `<button class="day ${open ? "open" : "locked"} ${today ? "today" : ""}" ${open ? `data-story="${s.date}"` : `data-locked="${s.date}"`} aria-label="Histoire du ${dayLabel(s)}${open ? "" : ", pas encore disponible"}">
       <span class="dn">${d}</span><span class="di">${open ? (today ? "★" : "📖") : (today ? "20h" : "🔒")}</span></button>`;
   }).join("");
@@ -458,7 +463,7 @@ const LOCK_TXT = {
   },
 };
 function lockedPopup(id){
-  const s = STORIES.find(x => x.date === id); if (!s) return;
+  const s = STORIES.find(x => x.date === id) || {date: id};
   const kind = isToday(s) ? "aujourdhui" : "plustard";
   const who = ["paillette", "lumyne", "rikiki"][Math.floor(Math.random() * 3)];
   $("overlay").innerHTML = `<section class="card lockpop" role="dialog" aria-modal="true" aria-labelledby="lkt">
