@@ -104,7 +104,9 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 @media (max-width:420px){.days{grid-template-columns:repeat(4,1fr)}}
 .day{appearance:none;border:2px solid var(--red);border-radius:14px;background:#fff;color:var(--red-dark);font:600 1.1rem var(--body);padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:58px}
 .day .di{font-size:.95rem;line-height:1}
-.day.locked{background:#eee5d3;border-color:#c8b99b;color:#9a8b70;cursor:default}
+.day.locked{background:#eee5d3;border-color:#c8b99b;color:#9a8b70;cursor:pointer}
+.lockpop{text-align:center;align-items:center}
+.lockpop .sign{align-self:stretch}
 .day.today{background:var(--red);color:#fff;border-color:var(--red-dark);box-shadow:0 0 0 3px var(--gold)}
 .day.today.locked{background:#fff3d6;color:var(--red-dark);border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.5)}
 .day.today.locked .di{font-size:.8rem;font-weight:700}
@@ -397,7 +399,7 @@ function storiesHTML(){
   const [yy, mm] = shownMonth.split("-").map(Number);
   const cells = list.map(s => {
     const open = storyOpen(s), today = isToday(s), d = storyDate(s).getDate();
-    return `<button class="day ${open ? "open" : "locked"} ${today ? "today" : ""}" ${open ? `data-story="${s.date}"` : "disabled"} aria-label="Histoire du ${dayLabel(s)}${open ? "" : ", pas encore disponible"}">
+    return `<button class="day ${open ? "open" : "locked"} ${today ? "today" : ""}" ${open ? `data-story="${s.date}"` : `data-locked="${s.date}"`} aria-label="Histoire du ${dayLabel(s)}${open ? "" : ", pas encore disponible"}">
       <span class="dn">${d}</span><span class="di">${open ? (today ? "★" : "📖") : (today ? "20h" : "🔒")}</span></button>`;
   }).join("");
   const nav = months.length > 1 ? `<div class="mnav">
@@ -411,6 +413,36 @@ function storiesHTML(){
     ${nav}
     <div class="days">${cells}</div>
   </section>`;
+}
+
+const LOCK_TXT = {
+  aujourdhui: {
+    paillette: "Oh, pas encore, Emma ! L'histoire de ce soir s'ouvre à 20 heures. Reviens tout à l'heure, elle t'attend !",
+    lumyne: "Pas maintenant ! L'histoire, c'est à 20 heures. C'est l'heure du pyjama !",
+    rikiki: "Ah ah, bien essayé ! Mais l'histoire de ce soir est bien cachée jusqu'à 20 heures. Patience, détective !",
+  },
+  plustard: {
+    paillette: "Patience, Emma ! Cette histoire n'est pas encore prête. Elle s'ouvrira le bon jour, à 20 heures.",
+    lumyne: "Celle-là, c'est pour un autre soir ! Il faut attendre son jour.",
+    rikiki: "Hé ! On ne lit pas les histoires en avance ! Celle-là s'ouvrira le bon jour, à 20 heures. Promis !",
+  },
+};
+function lockedPopup(id){
+  const s = STORIES.find(x => x.date === id); if (!s) return;
+  const kind = isToday(s) ? "aujourdhui" : "plustard";
+  const who = ["paillette", "lumyne", "rikiki"][Math.floor(Math.random() * 3)];
+  $("overlay").innerHTML = `<section class="card lockpop" role="dialog" aria-modal="true" aria-labelledby="lkt">
+    <div class="hero-elf" data-who="${who}">${ELVES[who].svg}</div>
+    <span class="label">${kind === "aujourdhui" ? "Histoire de ce soir" : "Histoire du " + dayLabel(s)}</span>
+    <h2 id="lkt">${kind === "aujourdhui" ? "Rendez-vous à 20 heures !" : "Pas encore !"}</h2>
+    <p>${esc(LOCK_TXT[kind][who])}</p>
+    <div class="sign">${ELVES[who].name}</div>
+    <button class="btn btn-main" id="lkok">D'accord !</button>
+  </section>`;
+  $("overlay").hidden = false;
+  speak("verrou-" + kind + "-" + who, who);
+  $("lkok").onclick = () => { hush(); $("overlay").hidden = true; };
+  $("lkok").focus();
 }
 
 let queue = [], reading = null;
@@ -474,6 +506,7 @@ function bind(){
   const f = $("file"); if (f) f.onchange = (e) => { const file = e.target.files && e.target.files[0]; e.target.value = ""; if (file) handlePhoto(file); };
   document.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => handleCode(+b.dataset.sim));
   document.querySelectorAll("[data-story]").forEach(b => b.onclick = () => openStory(b.dataset.story));
+  document.querySelectorAll("[data-locked]").forEach(b => b.onclick = () => lockedPopup(b.dataset.locked));
   const mp = $("mprev"), mn = $("mnext");
   const shift = (k) => { const ms = [...new Set(STORIES.map(s => s.date.slice(0, 7)))].sort(); const i = ms.indexOf(shownMonth) + k; if (ms[i]) { shownMonth = ms[i]; render(); } };
   if (mp) mp.onclick = () => shift(-1);
