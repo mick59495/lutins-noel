@@ -111,6 +111,7 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .day.today.locked{background:#fff3d6;color:var(--red-dark);border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.5)}
 .day.today.locked .di{font-size:.8rem;font-weight:700}
 .day:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row .btn.btn-icon{flex:0 0 64px;width:64px;min-height:64px;padding:0;border-radius:50%;font-size:1.7rem}
 .story .by{margin:0;color:var(--green);font-weight:600}
 .story-text{display:flex;flex-direction:column;gap:12px}
 .story-text p{font-size:1.12rem;line-height:1.55}
@@ -277,7 +278,7 @@ player.addEventListener("ended", () => {
     return;
   }
   setTalking(null);
-  if (typeof reading !== "undefined" && reading) { reading = null; const b = $("sread"); if (b) b.innerHTML = "🔊 Relire l'histoire"; }
+  if (typeof reading !== "undefined" && reading) { reading = null; paused = false; setReadBtn("again"); }
 });
 function hush(){ try { player.pause(); } catch (e) {} setTalking(null); }
 
@@ -445,12 +446,20 @@ function lockedPopup(id){
   $("lkok").focus();
 }
 
-let queue = [], reading = null;
+let queue = [], reading = null, paused = false, readerWho = null;
 function playQueue(keys, who){
   queue = keys.slice(1);
   speak(keys[0], who);
 }
-function stopReading(){ queue = []; reading = null; hush(); const b = $("sread"); if (b) b.innerHTML = "🔊 Lire à ma place"; const r = $("sreader"); if (r) r.textContent = ""; }
+// Bouton 2 en 1 : « Lire à ma place » au départ, puis icône pause / lecture.
+function setReadBtn(mode){
+  const b = $("sread"); if (!b) return;
+  b.classList.toggle("btn-icon", mode === "pause" || mode === "play");
+  if (mode === "pause") { b.innerHTML = "⏸"; b.setAttribute("aria-label", "Mettre en pause"); b.title = "Pause"; }
+  else if (mode === "play") { b.innerHTML = "▶"; b.setAttribute("aria-label", "Reprendre la lecture"); b.title = "Reprendre"; }
+  else { b.innerHTML = mode === "again" ? "🔊 Relire l'histoire" : "🔊 Lire à ma place"; b.removeAttribute("aria-label"); b.title = ""; }
+}
+function stopReading(){ queue = []; reading = null; paused = false; hush(); setReadBtn("start"); const r = $("sreader"); if (r) r.textContent = ""; }
 function openStory(id){
   const s = STORIES.find(x => x.date === id); if (!s) return;
   const n = id;
@@ -476,7 +485,11 @@ function openStory(id){
   const close = () => { stopReading(); $("overlay").hidden = true; };
   $("sclose").onclick = close; $("sclose2").onclick = close;
   $("sread").onclick = () => {
-    if (reading === n) { stopReading(); return; }
+    if (reading === n) {
+      if (paused) { paused = false; player.play().catch(() => {}); setTalking(readerWho); setReadBtn("pause"); }
+      else { paused = true; player.pause(); setTalking(null); setReadBtn("play"); }
+      return;
+    }
     let keys, who;
     if (s.author === "tous") { keys = ["histoires/h" + s.date + "-tous"]; who = "paillette"; $("sreader").textContent = "Lue par Paillette, Lumyne et Rikiki"; }
     else {
@@ -484,7 +497,7 @@ function openStory(id){
       keys = ["histoires/intro-" + who + "-" + s.author, "histoires/h" + s.date + "-" + who];
       $("sreader").textContent = "Lue par " + ELVES[who].name;
     }
-    reading = n; $("sread").innerHTML = "⏹ Arrêter la lecture";
+    reading = n; paused = false; readerWho = who; setReadBtn("pause");
     playQueue(keys, who);
   };
 }
