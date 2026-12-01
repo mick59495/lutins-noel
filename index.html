@@ -82,8 +82,19 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 .live .livetxt{position:relative;color:#fff;font-weight:600;font-size:1.2rem;text-shadow:0 2px 6px #000}
 .live .btn{position:relative;width:100%;max-width:420px}
 #main{display:flex;flex-direction:column;gap:16px}
-.dipbtn{appearance:none;border:2px solid var(--gold);background:rgba(242,193,78,.15);color:var(--gold);font:600 1rem var(--body);border-radius:999px;padding:9px 18px;cursor:pointer;margin-top:4px}
+.dipbtn{appearance:none;border:2px solid var(--gold);background:rgba(242,193,78,.15);color:var(--gold);font-size:1.5rem;line-height:1;border-radius:50%;width:48px;height:48px;padding:0;cursor:pointer;display:grid;place-items:center}
 .dipbtn:hover{background:rgba(242,193,78,.28)}
+/* Barre de navigation compacte (mode histoires) */
+header.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
+  margin:-14px calc(-1 * max(16px, env(safe-area-inset-right,0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left,0px)));
+  padding:8px max(16px, env(safe-area-inset-right,0px)) 8px max(16px, env(safe-area-inset-left,0px));
+  background:rgba(13,26,58,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid rgba(242,193,78,.35);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+header.nav h1{font-size:1.45rem;margin:0;text-align:left;line-height:1.1}
+header.nav .team{display:flex;justify-content:center;gap:2px;width:auto}
+header.nav .elf svg{width:36px;max-width:36px}
+header.nav .elf .nm{display:none}
+@media (max-width:380px){header.nav h1{font-size:1.2rem} header.nav .elf svg{width:30px}}
+body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:#0d1a3a}
 .dipbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mnav b{font-size:1.15rem;text-transform:capitalize;color:var(--red-dark)}
@@ -113,7 +124,7 @@ footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
     <h1 id="title">Les Lutins d'Emma</h1>
     <div class="team" id="team"></div>
     <div class="steps" id="steps" aria-label="Codes trouvés"></div>
-    <button class="dipbtn" id="dipbtn" hidden>🏅 Mon diplôme</button>
+    <button class="dipbtn" id="dipbtn" hidden aria-label="Mon diplôme" title="Mon diplôme">🏅</button>
   </header>
   <main id="main"></main>
   <footer>Poste magique des lutins · Rovaniemi → Dunkerque</footer>
@@ -293,6 +304,7 @@ function renderHeader(){
   $("team").innerHTML = TEAM_ORDER.map(k => `<div class="elf ${f.has(k) ? "found" : "locked"}" data-who="${k}">${ELVES[k].svg}<span class="nm">${f.has(k) ? ELVES[k].name : "???"}</span></div>`).join("");
   $("steps").innerHTML = Array.from({length: TOTAL}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("");
   $("steps").hidden = step >= TOTAL;
+  document.querySelector("header").classList.toggle("nav", step >= TOTAL);
   $("dipbtn").hidden = step < TOTAL;
 }
 
