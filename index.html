@@ -84,6 +84,19 @@ h1{font-family:var(--display);font-size:2.3rem;line-height:1;margin:4px 0 0;colo
 #main{display:flex;flex-direction:column;gap:16px}
 .dipbtn{appearance:none;border:2px solid var(--gold);background:rgba(242,193,78,.15);color:var(--gold);font-size:1.5rem;line-height:1;border-radius:50%;width:48px;height:48px;padding:0;cursor:pointer;display:grid;place-items:center}
 .dipbtn:hover{background:rgba(242,193,78,.28)}
+.navbtns{display:flex;gap:8px}
+.bday{text-align:center;align-items:center}
+.bday-elves{display:flex;justify-content:center;gap:4px}
+.bday-elves .hero-elf svg{width:84px}
+.bday h2{font-size:2.3rem}
+.gift{appearance:none;border:0;background:none;cursor:pointer;font-size:5.5rem;line-height:1;display:flex;flex-direction:column;align-items:center;gap:6px;animation:wiggle 1.2s ease-in-out infinite;color:var(--red-dark)}
+.gift span{font:600 1.15rem var(--body)}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) scale(1.05)}75%{transform:rotate(8deg) scale(1.05)}}
+.bday-age{font-family:var(--display);font-size:3rem;color:var(--red);margin:0;line-height:1}
+.cake{width:100%;max-width:320px}
+.cake .flame{transform-origin:center bottom;animation:flicker .25s ease-in-out infinite alternate}
+@keyframes flicker{to{transform:scaleY(1.12) translateY(-1px)}}
+.bday-hint{font-weight:600;color:var(--green)}
 /* Barre de navigation compacte (mode histoires) */
 header.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
   margin:-14px calc(-1 * max(16px, env(safe-area-inset-right,0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left,0px)));
@@ -148,7 +161,7 @@ footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
     <h1 id="title">Les Lutins d'Emma</h1>
     <div class="team" id="team"></div>
     <div class="steps" id="steps" aria-label="Codes trouvés"></div>
-    <button class="dipbtn" id="dipbtn" hidden aria-label="Mon diplôme" title="Mon diplôme">🏅</button>
+    <div class="navbtns"><button class="dipbtn" id="bdaybtn" hidden aria-label="Ma surprise d'anniversaire" title="Ma surprise d'anniversaire">🎂</button><button class="dipbtn" id="dipbtn" hidden aria-label="Mon diplôme" title="Mon diplôme">🏅</button></div>
   </header>
   <main id="main"></main>
   <footer>Poste magique des lutins · Rovaniemi → Dunkerque</footer>
@@ -340,6 +353,7 @@ function renderHeader(){
   $("steps").hidden = step >= TOTAL;
   document.querySelector("header").classList.toggle("nav", step >= TOTAL);
   $("dipbtn").hidden = step < TOTAL;
+  $("bdaybtn").hidden = !isBirthday();
 }
 
 const CAM = `<svg class="cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>`;
@@ -797,6 +811,77 @@ function burst(count){
   }
 }
 
+/* ---------------------------------------------------------------- anniversaire d'Emma (3 décembre, 9 ans) */
+const BDAY = {month: 11, day: 3, age: 9};
+function isBirthday(){ const d = new Date(); return d.getMonth() === BDAY.month && d.getDate() === BDAY.day; }
+let bdayTimer = null, candlesLeft = BDAY.age;
+function cakeSVG(lit){
+  const n = BDAY.age, w = 280, gap = (w - 40) / (n - 1);
+  const candles = Array.from({length: n}, (_, i) => {
+    const x = 20 + i * gap, on = lit[i];
+    return `<g class="candle" data-c="${i}" style="cursor:pointer">
+      <rect x="${x - 5}" y="52" width="10" height="34" rx="3" fill="${["#f28ab2", "#7fc8f0", "#f2c14e"][i % 3]}"/>
+      <rect x="${x - 5}" y="58" width="10" height="4" fill="#fff" opacity=".7"/><rect x="${x - 5}" y="70" width="10" height="4" fill="#fff" opacity=".7"/>
+      <line x1="${x}" y1="52" x2="${x}" y2="46" stroke="#333" stroke-width="2"/>
+      ${on ? `<path class="flame" d="M${x} 24 C${x + 8} 36 ${x + 6} 46 ${x} 46 C${x - 6} 46 ${x - 8} 36 ${x} 24 Z" fill="#ffb627"/><path d="M${x} 32 C${x + 4} 38 ${x + 3} 44 ${x} 44 C${x - 3} 44 ${x - 4} 38 ${x} 32 Z" fill="#fff3b0"/>`
+           : `<path d="M${x} 44 q4 -8 0 -14 q-4 -6 2 -12" stroke="#bbb" stroke-width="2" fill="none" opacity=".7"/>`}
+      <rect x="${x - 14}" y="18" width="28" height="70" fill="transparent"/>
+    </g>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} 190" class="cake" role="img" aria-label="Gâteau d'anniversaire avec ${n} bougies">
+    <ellipse cx="${w / 2}" cy="178" rx="135" ry="10" fill="#000" opacity=".2"/>
+    <rect x="18" y="86" width="${w - 36}" height="88" rx="14" fill="#8b4a2b"/>
+    <rect x="18" y="86" width="${w - 36}" height="30" rx="14" fill="#fff4e6"/>
+    <path d="M18 112 ${Array.from({length: 12}, (_, i) => `q${(w - 36) / 24} 16 ${(w - 36) / 12} 0`).join(" ")}" fill="#fff4e6"/>
+    ${Array.from({length: 7}, (_, i) => `<circle cx="${42 + i * 33}" cy="146" r="6" fill="${["#c8202f", "#f2c14e", "#1f7a4a"][i % 3]}"/>`).join("")}
+    ${candles}
+  </svg>`;
+}
+function openBirthday(){
+  candlesLeft = BDAY.age;
+  const lit = Array(BDAY.age).fill(true);
+  $("overlay").innerHTML = `<section class="card bday" role="dialog" aria-modal="true" aria-labelledby="bdt">
+    <div class="bday-elves">${TEAM_ORDER.map(k => `<div class="hero-elf" data-who="${k}">${ELVES[k].svg}</div>`).join("")}</div>
+    <span class="label">3 décembre · une surprise des lutins</span>
+    <h2 id="bdt">Joyeux anniversaire, Emma !</h2>
+    <div id="bdaystage">
+      <button class="gift" id="giftbtn" aria-label="Ouvrir ton cadeau">🎁<span>Ouvre ton cadeau !</span></button>
+    </div>
+    <button class="btn btn-ink" id="bdclose">Fermer</button>
+  </section>`;
+  $("overlay").hidden = false; $("overlay").scrollTop = 0;
+  $("bdclose").onclick = () => { clearInterval(bdayTimer); hush(); $("overlay").hidden = true; };
+  $("giftbtn").onclick = () => {
+    $("bdaystage").innerHTML = `<p class="bday-age">9 ans !</p>${cakeSVG(lit)}<p class="bday-hint" id="bdhint">Écoute les lutins… puis souffle tes bougies en les touchant !</p>`;
+    bindCandles(lit);
+    burst(220); chime("win");
+    clearInterval(bdayTimer); bdayTimer = setInterval(() => burst(70), 2600);
+    try {
+      player.pause(); player.src = "audio/anniversaire-9ans.mp3"; player.preservesPitch = true; player.playbackRate = 1; player.defaultPlaybackRate = 1;
+      document.querySelectorAll(".bday .hero-elf").forEach(el => el.classList.add("talking"));
+      player.play().catch(() => {});
+      player.onended = () => { clearInterval(bdayTimer); document.querySelectorAll(".bday .hero-elf").forEach(el => el.classList.remove("talking")); player.onended = null; };
+    } catch (e) {}
+  };
+}
+function bindCandles(lit){
+  document.querySelectorAll(".bday .candle").forEach(c => c.onclick = () => {
+    const i = +c.dataset.c; if (!lit[i]) return;
+    lit[i] = false; candlesLeft--;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.35, actx.sampleRate), ch = b.getChannelData(0);
+      for (let k = 0; k < ch.length; k++) ch[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / ch.length, 2) * 0.25;
+      n.buffer = b; n.connect(actx.destination); n.start(); } catch (e) {}
+    const st = $("bdaystage"); const hint = $("bdhint")?.outerHTML || "";
+    st.innerHTML = `<p class="bday-age">9 ans !</p>${cakeSVG(lit)}${hint}`;
+    bindCandles(lit);
+    if (candlesLeft === 0) {
+      clearInterval(bdayTimer); burst(320); chime("win");
+      $("bdhint").textContent = "Bravo ! Tu as soufflé tes 9 bougies ! Fais un vœu… ✨";
+    }
+  });
+}
+
 /* ---------------------------------------------------------------- diplôme (bouton sous le titre) */
 $("dipbtn").addEventListener("click", () => {
   $("overlay").innerHTML = diplomaHTML().replace(/<\/section>\s*$/, `<button class="btn btn-ink" id="dclose">Fermer</button></section>`);
@@ -805,6 +890,9 @@ $("dipbtn").addEventListener("click", () => {
   $("dclose").onclick = () => { $("overlay").hidden = true; };
   $("dclose").focus();
 });
+
+$("bdaybtn").addEventListener("click", openBirthday);
+if (isBirthday()) setTimeout(openBirthday, 300);
 
 /* ---------------------------------------------------------------- espace parents : toucher 5 fois le titre */
 let taps = 0, tapT = 0;
