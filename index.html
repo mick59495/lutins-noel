@@ -273,6 +273,8 @@ if (HUNT_OVER) { step = 10; started = true; }
    Un seul lecteur audio, « débloqué » au premier toucher, pour que les répliques suivantes puissent se lancer seules. */
 let tts = null;
 (async () => { await null; render(); })();
+// À changer à chaque mise à jour des sons : force le téléphone à télécharger la nouvelle version.
+const AUDIO_V = "2026-12-03c";
 const player = new Audio();
 player.preload = "auto";
 const canSpeak = () => true;
@@ -304,7 +306,7 @@ function speak(key, forced){
   const who = forced || whoSays(key);
   try {
     player.pause();
-    player.src = "audio/" + key + ".mp3";
+    player.src = "audio/" + key + ".mp3?v=" + AUDIO_V;
     player.preservesPitch = false; player.mozPreservesPitch = false; player.webkitPreservesPitch = false;
     player.playbackRate = ELF_RATE[who] || 1.08;
     player.defaultPlaybackRate = player.playbackRate;
@@ -858,7 +860,7 @@ function openBirthday(){
     burst(220); chime("win");
     clearInterval(bdayTimer); bdayTimer = setInterval(() => burst(70), 2600);
     try {
-      player.pause(); player.src = "audio/anniversaire-9ans.mp3"; player.preservesPitch = true; player.playbackRate = 1; player.defaultPlaybackRate = 1;
+      player.pause(); player.src = "audio/anniversaire-9ans.mp3?v=" + AUDIO_V; player.preservesPitch = true; player.playbackRate = 1; player.defaultPlaybackRate = 1;
       document.querySelectorAll(".bday .hero-elf").forEach(el => el.classList.add("talking"));
       player.play().catch(() => {});
       player.onended = () => { clearInterval(bdayTimer); document.querySelectorAll(".bday .hero-elf").forEach(el => el.classList.remove("talking")); player.onended = null; };
