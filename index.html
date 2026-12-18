@@ -282,7 +282,7 @@ if (HUNT_OVER) { step = 10; started = true; }
 let tts = null;
 (async () => { await null; render(); })();
 // À changer à chaque mise à jour des sons : force le téléphone à télécharger la nouvelle version.
-const AUDIO_V = "2026-12-03e";
+const AUDIO_V = "2026-12-19a";
 const player = new Audio();
 player.preload = "auto";
 const canSpeak = () => true;
@@ -432,6 +432,7 @@ function diplomaHTML(){
 /* ---------------------------------------------------------------- histoires du soir (après le jeu de piste) */
 let STORIES = null;
 fetch("histoires.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).then(d => { STORIES = d; if (step >= TOTAL || parentOpen) render(); }).catch(() => {});
+const BAKED = d => d >= "2027-01-01" && d <= "2027-01-31";   // histoires refaites avec voix intégrées
 let SYNC = {};   // début/fin de chaque phrase dans l'audio, pour surligner la phrase lue
 fetch("synchro.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : {}).then(d => { SYNC = d || {}; }).catch(() => {});
 const UNLOCK_KEY = "lutins-histoires-toutes";
@@ -624,6 +625,8 @@ function openStory(id){
   if (history.state && history.state.story) history.replaceState({story: id}, "");
   else history.pushState({story: id}, "");
   speak("histoires/h" + s.date, who);
+  // Histoires « version 2 » : chaque voix a déjà son effet de lutin dans le fichier -> vitesse normale.
+  if (BAKED(s.date)) { player.playbackRate = 1; player.defaultPlaybackRate = 1; }
   // Reprise là où elle s'était arrêtée (2 s avant, pour retrouver le fil).
   const start = getPos(id);
   if (start > 0) player.addEventListener("loadedmetadata", () => {
