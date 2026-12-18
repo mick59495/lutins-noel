@@ -155,6 +155,8 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .story-text{display:flex;flex-direction:column;gap:12px}
 .story-text p{font-size:1.12rem;line-height:1.55}
 .story-text .dl b{color:var(--red)}
+.story-text .sl{border-radius:6px;padding:1px 2px;margin:0 -2px;cursor:pointer;transition:background-color .25s,box-shadow .25s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.story-text .sl.now{background:#ffe9a8;box-shadow:0 0 0 2px #ffe9a8}
 #main > .btn{width:100%}
 footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
 @media (prefers-reduced-motion:reduce){.hero-elf svg,.overlay .card,.spin{animation:none}}
@@ -430,6 +432,8 @@ function diplomaHTML(){
 /* ---------------------------------------------------------------- histoires du soir (après le jeu de piste) */
 let STORIES = null;
 fetch("histoires.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : null).then(d => { STORIES = d; if (step >= TOTAL || parentOpen) render(); }).catch(() => {});
+let SYNC = {};   // début/fin de chaque phrase dans l'audio, pour surligner la phrase lue
+fetch("synchro.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : {}).then(d => { SYNC = d || {}; }).catch(() => {});
 const UNLOCK_KEY = "lutins-histoires-toutes";
 let unlockAll = false;
 try { unlockAll = localStorage.getItem(UNLOCK_KEY) === "1"; } catch (e) {}
@@ -584,14 +588,22 @@ function stopReading(){ queue = []; reading = null; paused = false; hush(); setR
 function openStory(id){
   const s = STORIES.find(x => x.date === id); if (!s) return;
   const n = id;
-  let body = "", para = [];
-  const flush = () => { if (para.length) { body += `<p>${para.map(esc).join(" ")}</p>`; para = []; } };
+  // Paragraphes affichés (un par bloc de narration ou par réplique), dans l'ordre de l'audio.
+  const ps = [], para = [];
+  const flush = () => { if (para.length) { ps.push({who: null, t: para.join(" ")}); para.length = 0; } };
   for (const ln of s.lines) {
     if (ln.br) { flush(); continue; }
-    if (ln.who) { flush(); body += `<p class="dl"><b>${ELVES[ln.who].name} :</b> ${esc(ln.t)}</p>`; }
+    if (ln.who) { flush(); ps.push({who: ln.who, t: ln.t}); }
     else para.push(ln.t);
   }
   flush();
+  // Si la synchro existe, chaque phrase devient touchable et surlignable.
+  const sync = SYNC[id] && SYNC[id].length === ps.length ? SYNC[id] : null;
+  const inner = (p, i) => !sync ? esc(p.t) : sync[i].map(([t, a, b]) =>
+    a == null ? esc(t) : `<span class="sl" data-a="${a}" data-b="${b}">${esc(t)}</span>`).join(" ");
+  const body = ps.map((p, i) => p.who
+    ? `<p class="dl"><b>${ELVES[p.who].name} :</b> ${inner(p, i)}</p>`
+    : `<p>${inner(p, i)}</p>`).join("");
   $("overlay").innerHTML = `<section class="card story" role="dialog" aria-modal="true" aria-labelledby="stt">
     <span class="label">Histoire du ${dayLabel(s)}</span>
     <h2 id="stt">${esc(s.title)}</h2>
@@ -619,6 +631,40 @@ function openStory(id){
     player.currentTime = Math.max(0, Math.min(start - 2, player.duration - 1));
     updateSeek();
   }, {once: true});
+  startFollow();
+}
+
+/* Surlignage de la phrase en cours de lecture ; toucher une phrase y amène la lecture. */
+let followTimer = null, followSpans = [], followCur = -1;
+function startFollow(){
+  clearInterval(followTimer);
+  followSpans = [...document.querySelectorAll("#overlay .story .sl")].map(el => ({el, a: +el.dataset.a}));
+  followCur = -1;
+  if (!followSpans.length) return;
+  followSpans.forEach(({el, a}) => el.onclick = () => {
+    if (!reading || !player.duration) return;
+    player.currentTime = a;
+    if (paused) togglePause();
+    savePos(); updateSeek(); follow();
+  });
+  followTimer = setInterval(follow, 150);
+}
+function follow(){
+  if (!reading || $("overlay").hidden || !followSpans.length) { clearInterval(followTimer); followTimer = null; return; }
+  const t = player.currentTime + 0.05;
+  let lo = 0, hi = followSpans.length - 1, k = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (followSpans[m].a <= t) { k = m; lo = m + 1; } else hi = m - 1; }
+  if (player.ended || (player.currentTime === 0 && paused)) k = -1;
+  if (k === followCur) return;
+  if (followCur >= 0) followSpans[followCur].el.classList.remove("now");
+  followCur = k;
+  if (k < 0) return;
+  const el = followSpans[k].el;
+  el.classList.add("now");
+  // Garde la phrase visible, au-dessus du lecteur, sans bouger l'écran à chaque phrase.
+  const r = el.getBoundingClientRect(), bottom = window.innerHeight - $("mini").offsetHeight - 24;
+  if (r.top < 70 || r.bottom > bottom)
+    $("overlay").scrollBy({top: r.top - (70 + bottom) / 2 + r.height / 2, behavior: "smooth"});
 }
 
 function parentHTML(){
