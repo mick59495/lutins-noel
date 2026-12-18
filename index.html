@@ -127,8 +127,14 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .day:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .mini{position:fixed;left:0;right:0;bottom:0;z-index:34;background:#0d1a3a;border-top:2px solid var(--gold);box-shadow:0 -6px 18px rgba(0,0,0,.4);
   padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(16px,env(safe-area-inset-left,0px))}
-.mini-bar{height:4px;margin:0 calc(-1 * max(16px,env(safe-area-inset-right,0px))) 10px calc(-1 * max(16px,env(safe-area-inset-left,0px)));background:rgba(255,255,255,.15)}
-.mini-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s linear}
+.mini-seek{display:flex;align-items:center;gap:10px;max-width:560px;margin:6px auto 6px;color:#cfd8f5;font-size:.8rem;font-variant-numeric:tabular-nums}
+.mini-seek span{flex:0 0 auto;min-width:2.6em;text-align:center}
+.mini-seek input{--p:0%;flex:1;min-width:0;height:32px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:none}
+.mini-seek input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--p),rgba(255,255,255,.2) var(--p))}
+.mini-seek input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--p),rgba(255,255,255,.2) var(--p))}
+.mini-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.mini-seek input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--gold)}
+.mini-seek input:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
 .mini-row{display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto}
 .mini-elf svg{width:44px;height:auto;display:block}
 .mini-txt{flex:1;min-width:0;display:flex;flex-direction:column;color:#fff}
@@ -140,7 +146,7 @@ body:has(header.nav)::before{content:"";position:fixed;inset:0 0 auto;height:env
 .mini-close span{font-size:.7rem;font-weight:600}
 .mini-close:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .mini-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.story.withmini{margin-bottom:96px}
+.story.withmini{margin-bottom:130px}
 .story > .row:first-of-type{align-items:center;justify-content:space-between}
 .story > .row:first-of-type .by{flex:1 1 auto}
 .row .btn.btn-close{flex:0 0 auto;min-height:44px;padding:8px 18px;font-size:1rem}
@@ -171,7 +177,7 @@ footer{margin-top:auto;text-align:center;color:#8f9cc9;font-size:.8rem}
 <div class="overlay" id="overlay" hidden></div>
 
 <div class="mini" id="mini" hidden role="region" aria-label="Lecteur de l'histoire">
-  <div class="mini-bar"><i id="miniprog"></i></div>
+  <div class="mini-seek"><span id="minit">0:00</span><input type="range" id="miniseek" min="0" max="1000" step="1" value="0" aria-label="Position dans l'histoire"><span id="minid">0:00</span></div>
   <div class="mini-row">
     <button class="mini-close" id="miniclose" aria-label="Fermer l'histoire">✕<span>Fermer</span></button>
     <div class="mini-elf" id="minielf" aria-hidden="true"></div>
@@ -323,7 +329,7 @@ player.addEventListener("ended", () => {
     return;
   }
   setTalking(null);
-  if (typeof reading !== "undefined" && reading) { paused = true; setReadBtn("play"); $("miniprog").style.width = "100%"; player.currentTime = 0; }
+  if (typeof reading !== "undefined" && reading) { setPos(reading, 0); paused = true; setReadBtn("play"); player.currentTime = 0; updateSeek(); }
 });
 function hush(){ try { player.pause(); } catch (e) {} setTalking(null); }
 
@@ -520,13 +526,60 @@ function setReadBtn(mode){
 function togglePause(){
   if (!reading) return;
   if (paused) { paused = false; player.play().catch(() => {}); setTalking(readerWho); setReadBtn("pause"); }
-  else { paused = true; player.pause(); setTalking(null); setReadBtn("play"); }
+  else { paused = true; player.pause(); setTalking(null); setReadBtn("play"); savePos(); }
 }
-$("minibtn").addEventListener("click", togglePause);
-$("miniclose").addEventListener("click", () => { stopReading(); $("overlay").hidden = true; });
-player.addEventListener("timeupdate", () => {
-  if (reading && player.duration && !paused) $("miniprog").style.width = (player.currentTime / player.duration * 100) + "%";
+/* Mémoire de lecture : chaque histoire reprend là où on l'a quittée (fermer, retour, appli fermée). */
+const POS_KEY = "lutins-histoire-pos";
+function loadPos(){ try { return JSON.parse(localStorage.getItem(POS_KEY)) || {}; } catch (e) { return {}; } }
+function getPos(id){ return +loadPos()[id] || 0; }
+function setPos(id, t){
+  const p = loadPos();
+  if (t > 1) p[id] = Math.round(t * 10) / 10; else delete p[id];
+  try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) {}
+}
+function savePos(){ if (reading && player.duration && !player.ended) setPos(reading, player.currentTime); }
+/* Barre de progression déplaçable (durées affichées en temps réel d'écoute, vitesse du lutin comprise). */
+let seeking = false, lastSave = 0;
+function fmt(t){ t = Math.max(0, Math.round(t / (player.playbackRate || 1))); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+function updateSeek(t){
+  const d = player.duration, sk = $("miniseek");
+  if (!d || !isFinite(d)) { sk.value = 0; sk.style.setProperty("--p", "0%"); $("minit").textContent = "0:00"; $("minid").textContent = "…"; return; }
+  if (t === undefined) t = player.currentTime;
+  const v = Math.round(t / d * 1000);
+  if (!seeking || arguments.length) sk.value = v;
+  sk.style.setProperty("--p", (v / 10) + "%");
+  $("minit").textContent = fmt(t);
+  $("minid").textContent = fmt(d);
+}
+$("miniseek").addEventListener("input", (e) => {
+  if (!reading || !player.duration) return;
+  seeking = true;
+  updateSeek(e.target.value / 1000 * player.duration);
 });
+$("miniseek").addEventListener("change", (e) => {
+  seeking = false;
+  if (!reading || !player.duration) return;
+  player.currentTime = Math.min(e.target.value / 1000 * player.duration, player.duration - 0.5);
+  savePos(); updateSeek();
+});
+$("minibtn").addEventListener("click", togglePause);
+$("miniclose").addEventListener("click", () => closeStory(false));
+player.addEventListener("timeupdate", () => {
+  if (!reading) return;
+  if (!seeking) updateSeek();
+  const now = Date.now();
+  if (!paused && now - lastSave > 2000) { lastSave = now; savePos(); }
+});
+player.addEventListener("loadedmetadata", () => { if (reading) updateSeek(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) savePos(); });
+window.addEventListener("pagehide", savePos);
+/* Bouton « retour » du téléphone : ferme l'histoire (position gardée) au lieu de quitter l'appli. */
+function storyIsOpen(){ return !$("overlay").hidden && !!document.querySelector("#overlay .story"); }
+function closeStory(fromBack){
+  savePos(); stopReading(); $("overlay").hidden = true;
+  if (!fromBack && history.state && history.state.story) history.back();
+}
+window.addEventListener("popstate", () => { if (storyIsOpen() || reading) closeStory(true); });
 function stopReading(){ queue = []; reading = null; paused = false; hush(); setReadBtn("start"); const r = $("sreader"); if (r) r.textContent = ""; }
 function openStory(id){
   const s = STORIES.find(x => x.date === id); if (!s) return;
@@ -552,11 +605,20 @@ function openStory(id){
   $("minititle").textContent = s.title;
   $("miniwho").textContent = "Lue par " + authorName(s.author);
   $("minielf").innerHTML = ELVES[who].svg;
-  $("miniprog").style.width = "0";
-  reading = n; paused = false; readerWho = who;
+  reading = n; paused = false; readerWho = who; seeking = false;
+  updateSeek(0);
   setReadBtn("pause");
   queue = [];
+  if (history.state && history.state.story) history.replaceState({story: id}, "");
+  else history.pushState({story: id}, "");
   speak("histoires/h" + s.date, who);
+  // Reprise là où elle s'était arrêtée (2 s avant, pour retrouver le fil).
+  const start = getPos(id);
+  if (start > 0) player.addEventListener("loadedmetadata", () => {
+    if (reading !== id) return;
+    player.currentTime = Math.max(0, Math.min(start - 2, player.duration - 1));
+    updateSeek();
+  }, {once: true});
 }
 
 function parentHTML(){
